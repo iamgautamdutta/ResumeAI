@@ -44,21 +44,31 @@ function UploadPage() {
   function pick(f: File | undefined) {
     if (!f) return;
     const ok = /\.(pdf|docx)$/i.test(f.name);
-    if (!ok) return toast.error("Only PDF and DOCX files are supported.");
-    if (f.size > MAX_BYTES) return toast.error("File must be 10 MB or smaller.");
+    if (!ok) {
+      toast.error("Only PDF and DOCX files are supported.");
+      return;
+    }
+    if (f.size > MAX_BYTES) {
+      toast.error("File must be 10 MB or smaller.");
+      return;
+    }
     setFile(f);
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!file || !user) return toast.error("Choose a resume file first.");
+    if (!file || !user) {
+      toast.error("Choose a resume file first.");
+      return;
+    }
 
     try {
       setStep("Uploading resume…");
       const path = `${user.id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
       const { error: upErr } = await supabase.storage.from("resumes").upload(path, file, {
-        contentType: file.type || undefined,
+        contentType: file.type || "application/octet-stream",
       });
+
       if (upErr) throw upErr;
 
       const { data: row, error: insErr } = await supabase

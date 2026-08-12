@@ -30,22 +30,41 @@ function LoginPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const normalizedEmail = email.trim().toLowerCase();
     const next: Record<string, string> = {};
-    if (!/^\S+@\S+\.\S+$/.test(email)) next['email'] = "Enter a valid email address.";
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) next['email'] = "Enter a valid email address.";
     if (password.length < 8) next['password'] = "Password must be at least 8 characters.";
     setErrors(next);
     if (Object.keys(next).length) return;
 
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: normalizedEmail,
+      password,
+    });
     setLoading(false);
     if (error) {
+      // Never logs the password — only the provider's error code/message.
+      console.error("[auth] signInWithPassword failed", {
+        code: error.code,
+        status: error.status,
+        message: error.message,
+      });
+      if (error.code === "email_not_confirmed") {
+        toast.error("Please confirm your email address, then log in again.");
+        return;
+      }
       toast.error("Invalid email or password.");
+      return;
+    }
+    if (!data.session) {
+      toast.error("Could not start a session. Please try again.");
       return;
     }
     toast.success("Welcome back!");
     navigate({ to: "/dashboard" });
   }
+
 
   return (
     <div className="flex min-h-screen items-center justify-center gradient-hero px-4 py-12">
