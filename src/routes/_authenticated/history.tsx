@@ -24,7 +24,7 @@ function HistoryPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("analyses")
-        .select("id, job_title, company, ats_score, created_at")
+        .select("id, ats_score, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -53,12 +53,9 @@ function HistoryPage() {
               <Card className="transition-colors hover:border-primary/50">
                 <CardContent className="flex items-center justify-between gap-3 p-4">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">
-                      {a.job_title || "General analysis"}
-                      {a.company ? <span className="text-muted-foreground"> · {a.company}</span> : null}
-                    </p>
+                    <p className="truncate text-sm font-medium">Resume analysis</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(a.created_at as string).toLocaleString()}
+                      {new Date(a.created_at).toLocaleString()}
                     </p>
                   </div>
                   <span className="text-lg font-bold tabular-nums">{a.ats_score ?? 0}</span>

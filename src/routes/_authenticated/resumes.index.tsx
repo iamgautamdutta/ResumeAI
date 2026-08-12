@@ -26,7 +26,7 @@ function ResumesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id, file_name, status, created_at")
+        .select("id, filename, parsed_text, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -64,13 +64,15 @@ function ResumesPage() {
                 <div className="flex min-w-0 items-center gap-3">
                   <FileText className="size-4 shrink-0 text-primary" />
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{r.file_name}</p>
+                    <p className="truncate text-sm font-medium">{r.filename}</p>
                     <p className="text-xs text-muted-foreground">
-                      {new Date(r.created_at as string).toLocaleString()}
+                      {new Date(r.created_at).toLocaleString()}
                     </p>
                   </div>
                 </div>
-                <Badge variant={r.status === "parsed" ? "secondary" : "outline"}>{r.status}</Badge>
+                <Badge variant={r.parsed_text ? "secondary" : "outline"}>
+                  {r.parsed_text ? "parsed" : "pending"}
+                </Badge>
               </CardContent>
             </Card>
           ))}
