@@ -65,9 +65,9 @@ export async function parseResumeRecord(supabase: Client, userId: string, resume
 
 export interface AnalyzeInput {
   resumeId: string;
-  jobTitle?: string;
-  company?: string;
-  jobDescription?: string;
+  jobTitle?: string | undefined;
+  company?: string | undefined;
+  jobDescription?: string | undefined;
 }
 
 export async function runAnalysis(supabase: Client, userId: string, input: AnalyzeInput) {
@@ -231,7 +231,7 @@ export interface RewriteInput {
   section: string;
   mode: string;
   content: string;
-  resumeId?: string;
+  resumeId?: string | undefined;
 }
 
 export async function rewriteSection(supabase: Client, userId: string, input: RewriteInput) {
@@ -269,9 +269,9 @@ ${input.content.slice(0, 6000)}
 
 export interface ChatInput {
   message: string;
-  sessionId?: string;
-  resumeId?: string;
-  analysisId?: string;
+  sessionId?: string | undefined;
+  resumeId?: string | undefined;
+  analysisId?: string | undefined;
 }
 
 export async function chatWithAssistant(supabase: Client, userId: string, input: ChatInput) {
