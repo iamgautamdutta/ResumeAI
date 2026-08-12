@@ -21,7 +21,7 @@ export async function extractDocumentText(
     if (fileType.includes("pdf")) {
       const pdf = await getDocumentProxy(new Uint8Array(buffer));
       const { text } = await extractText(pdf, { mergePages: true });
-      return cleanText(typeof text === "string" ? text : text.join("\n"));
+      return cleanText(Array.isArray(text) ? text.join("\n") : String(text));
     }
     if (fileType.includes("word") || fileType.includes("officedocument")) {
       const zip = await JSZip.loadAsync(buffer);
@@ -91,8 +91,8 @@ function splitSections(text: string): Record<string, string[]> {
       out[current] ??= [];
       continue;
     }
-    out[current] ??= [];
-    out[current].push(line);
+    const bucket = (out[current] ??= []);
+    bucket.push(line);
   }
   return out;
 }
@@ -120,12 +120,12 @@ function guessName(headerLines: string[], email: string | null): string | null {
     if (!t || t.length > 45) continue;
     if (EMAIL_RE.test(t) || PHONE_RE.test(t) || /https?:|@|\d{4}/.test(t)) continue;
     const words = t.split(/\s+/);
-    if (words.length >= 2 && words.length <= 5 && /^[A-Za-z][A-Za-z.'-]*$/.test(words[0])) {
+    if (words.length >= 2 && words.length <= 5 && /^[A-Za-z][A-Za-z.'-]*$/.test(words[0] ?? "")) {
       return t.replace(/\s{2,}/g, " ");
     }
   }
   if (email) {
-    const local = email.split("@")[0].replace(/[._-]+/g, " ");
+    const local = (email.split("@")[0] ?? "").replace(/[._-]+/g, " ");
     if (/^[a-z ]+$/i.test(local) && local.includes(" ")) {
       return local.replace(/\b\w/g, (c) => c.toUpperCase());
     }
@@ -181,7 +181,7 @@ function parseEducation(lines: string[]): ParsedEducation[] {
       if (pending) entries.push(pending);
       const institution = firstMatch(line, /(university|college|institute|school|academy)[^,|]*/i);
       pending = {
-        degree: line.split(/[,|]/)[0].trim(),
+        degree: (line.split(/[,|]/)[0] ?? line).trim(),
         institution: institution ? institution.trim() : null,
         dates,
         gpa,
@@ -190,7 +190,7 @@ function parseEducation(lines: string[]): ParsedEducation[] {
     }
     if (pending) {
       if (!pending.institution && /(university|college|institute|school)/i.test(line)) {
-        pending.institution = line.split(/[,|]/)[0].trim();
+        pending.institution = (line.split(/[,|]/)[0] ?? line).trim();
       }
       if (!pending.gpa && gpa) pending.gpa = gpa;
       if (!pending.dates && dates) pending.dates = dates;
@@ -213,7 +213,7 @@ function parseProjects(lines: string[]): ParsedProject[] {
       if (current) projects.push(current);
       const [namePart, ...rest] = body.split(/\s*(?:\||–|—|:|-)\s*/);
       current = {
-        name: namePart.trim() || null,
+        name: (namePart ?? body).trim() || null,
         description: rest.join(" - ").trim() || null,
         technologies: extractSkills(body).map((s) => s.name),
       };
@@ -247,8 +247,8 @@ function parseCertifications(lines: string[]): ParsedCertification[] {
 
 export function parseResume(text: string): ParsedResume {
   const sections = splitSections(text);
-  const header = (sections.header ?? []).join("\n");
-  const top = `${header}\n${(sections.summary ?? []).join("\n")}`;
+  const header = (sections['header'] ?? []).join("\n");
+  const top = `${header}\n${(sections['summary'] ?? []).join("\n")}`;
 
   const email = firstMatch(text, EMAIL_RE);
   const linkedin = firstMatch(text, LINKEDIN_RE);
@@ -265,7 +265,7 @@ export function parseResume(text: string): ParsedResume {
 
   return {
     personal: {
-      name: guessName(sections.header ?? [], email),
+      name: guessName(sections['header'] ?? [], email),
       email,
       phone: firstMatch(text, PHONE_RE),
       location: firstMatch(top, LOCATION_RE),
@@ -273,12 +273,12 @@ export function parseResume(text: string): ParsedResume {
       github,
       portfolio,
     },
-    summary: (sections.summary ?? []).join(" ").trim() || null,
-    education: parseEducation(sections.education ?? []),
-    experience: parseExperience(sections.experience ?? []),
-    projects: parseProjects(sections.projects ?? []),
-    certifications: parseCertifications(sections.certifications ?? []),
-    achievements: (sections.achievements ?? [])
+    summary: (sections['summary'] ?? []).join(" ").trim() || null,
+    education: parseEducation(sections['education'] ?? []),
+    experience: parseExperience(sections['experience'] ?? []),
+    projects: parseProjects(sections['projects'] ?? []),
+    certifications: parseCertifications(sections['certifications'] ?? []),
+    achievements: (sections['achievements'] ?? [])
       .map((l) => l.replace(BULLET_RE, "").trim())
       .filter((l) => l.length > 3)
       .slice(0, 15),
