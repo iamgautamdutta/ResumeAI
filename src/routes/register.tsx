@@ -32,17 +32,18 @@ function RegisterPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const normalizedEmail = form.email.trim().toLowerCase();
     const next: Record<string, string> = {};
     if (form.fullName.trim().length < 2) next['fullName'] = "Please enter your full name.";
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) next['email'] = "Enter a valid email address.";
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) next['email'] = "Enter a valid email address.";
     if (form.password.length < 8) next['password'] = "Password must be at least 8 characters.";
     if (form.password !== form.confirm) next['confirm'] = "Passwords do not match.";
     setErrors(next);
     if (Object.keys(next).length) return;
 
     setLoading(true);
-    const { error } = await supabase.auth.signUp({
-      email: form.email,
+    const { data, error } = await supabase.auth.signUp({
+      email: normalizedEmail,
       password: form.password,
       options: {
         data: { full_name: form.fullName.trim() },
@@ -51,12 +52,26 @@ function RegisterPage() {
     });
     setLoading(false);
     if (error) {
+      console.error("[auth] signUp failed", {
+        code: error.code,
+        status: error.status,
+        message: error.message,
+      });
       toast.error(error.message.includes("registered") ? "That email is already registered." : error.message);
       return;
     }
+
+    if (!data.session) {
+      // Email confirmation is required for this project's auth settings.
+      toast.success("Account created. Check your email to confirm, then log in.");
+      navigate({ to: "/login" });
+      return;
+    }
+
     toast.success("Account created. Welcome to ResumeAI!");
     navigate({ to: "/dashboard" });
   }
+
 
   const fields = [
     { id: "fullName", label: "Full name", type: "text", autoComplete: "name" },
