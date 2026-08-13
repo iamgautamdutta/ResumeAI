@@ -133,10 +133,34 @@ function LoginPage() {
                 {errors['password'] ? (
                   <p className="text-xs text-destructive">{errors['password']}</p>
                 ) : null}
+                <div className="pt-1 text-right">
+                  <Link
+                    to="/forgot-password"
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
               </div>
+              {unconfirmed ? (
+                <div className="rounded-lg border border-border bg-secondary/40 p-3 text-sm">
+                  <p className="text-muted-foreground">Please verify your email before logging in.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    disabled={resending}
+                    onClick={resendVerification}
+                  >
+                    {resending ? "Sending…" : "Resend verification email"}
+                  </Button>
+                </div>
+              ) : null}
               <Button type="submit" className="w-full gradient-brand border-0" disabled={loading}>
                 {loading ? "Signing in…" : "Log in"}
               </Button>
+
             </form>
             <p className="mt-6 text-center text-sm text-muted-foreground">
               No account?{" "}
