@@ -27,6 +27,31 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  async function resendVerification() {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(normalizedEmail)) {
+      toast.error("Enter your email address first.");
+      return;
+    }
+    setResending(true);
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: normalizedEmail,
+      options: { emailRedirectTo: `${window.location.origin}/dashboard` },
+    });
+    setResending(false);
+    if (error) {
+      console.error("[auth] resend verification failed", {
+        code: error.code,
+        status: error.status,
+        message: error.message,
+      });
+    }
+    toast.success("If a verification is pending for this email, a new link has been sent.");
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,9 +76,11 @@ function LoginPage() {
         message: error.message,
       });
       if (error.code === "email_not_confirmed") {
-        toast.error("Please confirm your email address, then log in again.");
+        setUnconfirmed(true);
+        toast.error("Please verify your email before logging in.");
         return;
       }
+      setUnconfirmed(false);
       toast.error("Invalid email or password.");
       return;
     }
@@ -61,9 +88,11 @@ function LoginPage() {
       toast.error("Could not start a session. Please try again.");
       return;
     }
+    setUnconfirmed(false);
     toast.success("Welcome back!");
     navigate({ to: "/dashboard" });
   }
+
 
 
   return (
@@ -104,10 +133,34 @@ function LoginPage() {
                 {errors['password'] ? (
                   <p className="text-xs text-destructive">{errors['password']}</p>
                 ) : null}
+                <div className="pt-1 text-right">
+                  <Link
+                    to="/forgot-password"
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    Forgot Password?
+                  </Link>
+                </div>
               </div>
+              {unconfirmed ? (
+                <div className="rounded-lg border border-border bg-secondary/40 p-3 text-sm">
+                  <p className="text-muted-foreground">Please verify your email before logging in.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="mt-2"
+                    disabled={resending}
+                    onClick={resendVerification}
+                  >
+                    {resending ? "Sending…" : "Resend verification email"}
+                  </Button>
+                </div>
+              ) : null}
               <Button type="submit" className="w-full gradient-brand border-0" disabled={loading}>
                 {loading ? "Signing in…" : "Log in"}
               </Button>
+
             </form>
             <p className="mt-6 text-center text-sm text-muted-foreground">
               No account?{" "}
