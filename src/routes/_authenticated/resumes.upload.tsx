@@ -86,6 +86,15 @@ function UploadPage() {
         .single();
       if (insErr) throw insErr;
 
+      await logUpload({
+        data: {
+          resumeId: row.id,
+          filename: file.name,
+          fileSize: file.size,
+          fileType: file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx",
+        },
+      });
+
       setStep("Extracting text…");
       await parse({ data: { resumeId: row.id } });
 
