@@ -154,6 +154,19 @@ export async function runAnalysis(supabase: Client, userId: string, input: Analy
     .single();
   if (insertError || !analysis) throw new Error("Could not save the analysis.");
 
+  await recordAudit(supabase, userId, {
+    action: "analysis_request",
+    resumeId: input.resumeId,
+    analysisId: analysis.id,
+    details: {
+      filename: resume.filename,
+      jobTitle: job?.title ?? null,
+      company: job?.company ?? null,
+      atsScore: scores.ats,
+      aiAvailable,
+    },
+  });
+
   return { analysisId: analysis.id, scores, result };
 }
 
