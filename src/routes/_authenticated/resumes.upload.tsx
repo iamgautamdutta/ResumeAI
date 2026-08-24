@@ -33,6 +33,7 @@ function UploadPage() {
   const { user } = useAuth();
   const parse = useServerFn(parseResumeFn);
   const analyze = useServerFn(analyzeResumeFn);
+  const logUpload = useServerFn(recordUploadAuditFn);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
