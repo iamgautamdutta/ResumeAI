@@ -1,12 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { FileText, Upload } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Download, FileText, Upload } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { supabase } from "@/integrations/supabase/client";
+import { resumeDownloadUrlFn } from "@/lib/audit.functions";
 
 export const Route = createFileRoute("/_authenticated/resumes/")({
   head: () => ({
@@ -21,17 +25,32 @@ export const Route = createFileRoute("/_authenticated/resumes/")({
 });
 
 function ResumesPage() {
+  const getDownload = useServerFn(resumeDownloadUrlFn);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
   const { data, isLoading } = useQuery({
     queryKey: ["resumes"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("resumes")
-        .select("id, filename, parsed_text, created_at")
+        .select("id, filename, file_path, parsed_text, created_at")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
+
+  async function download(resumeId: string) {
+    setBusyId(resumeId);
+    try {
+      const { url } = await getDownload({ data: { resumeId } });
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not download this resume.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -70,9 +89,22 @@ function ResumesPage() {
                     </p>
                   </div>
                 </div>
-                <Badge variant={r.parsed_text ? "secondary" : "outline"}>
-                  {r.parsed_text ? "parsed" : "pending"}
-                </Badge>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Badge variant={r.parsed_text ? "secondary" : "outline"}>
+                    {r.parsed_text ? "parsed" : "pending"}
+                  </Badge>
+                  {r.file_path ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busyId === r.id}
+                      onClick={() => download(r.id)}
+                    >
+                      <Download className="size-4" />
+                      <span className="sr-only sm:not-sr-only">Download</span>
+                    </Button>
+                  ) : null}
+                </div>
               </CardContent>
             </Card>
           ))}
