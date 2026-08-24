@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 import type { AnalysisResult, ParsedResume } from "./analysis-types";
+import { recordAudit } from "./audit.server";
 import {
   AIUnavailableError,
   ASSISTANT_SYSTEM_PROMPT,
