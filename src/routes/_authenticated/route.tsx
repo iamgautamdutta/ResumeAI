@@ -11,6 +11,7 @@ import {
   ScanSearch,
   Search,
   Settings,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -33,6 +34,7 @@ const NAV = [
   { to: "/resumes", label: "My Resumes", icon: FileText },
   { to: "/history", label: "Analysis History", icon: History },
   { to: "/chat", label: "AI Career Assistant", icon: Bot },
+  { to: "/audit", label: "Activity Log", icon: ShieldCheck },
   { to: "/profile", label: "Profile", icon: User },
   { to: "/settings", label: "Settings", icon: Settings },
 ] as const;

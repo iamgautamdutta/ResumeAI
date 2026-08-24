@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { recordUploadAuditFn } from "@/lib/audit.functions";
 import { analyzeResumeFn, parseResumeFn } from "@/lib/resumeai.functions";
 
 export const Route = createFileRoute("/_authenticated/resumes/upload")({
@@ -32,6 +33,7 @@ function UploadPage() {
   const { user } = useAuth();
   const parse = useServerFn(parseResumeFn);
   const analyze = useServerFn(analyzeResumeFn);
+  const logUpload = useServerFn(recordUploadAuditFn);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -83,6 +85,15 @@ function UploadPage() {
         .select("id")
         .single();
       if (insErr) throw insErr;
+
+      await logUpload({
+        data: {
+          resumeId: row.id,
+          filename: file.name,
+          fileSize: file.size,
+          fileType: file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx",
+        },
+      });
 
       setStep("Extracting text…");
       await parse({ data: { resumeId: row.id } });
