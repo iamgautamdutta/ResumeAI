@@ -11,6 +11,7 @@ import {
   ScanSearch,
   Search,
   Settings,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { useEffect, useState } from "react";
