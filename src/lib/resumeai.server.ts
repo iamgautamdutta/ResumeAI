@@ -12,6 +12,7 @@ import {
 } from "./llm.server";
 import { ParseError, extractDocumentText, parseResume } from "./resume-parser.server";
 import { analyzeResume } from "./scoring.server";
+import { toTrustedChatHistory } from "./chat-history";
 
 type Client = SupabaseClient<Database>;
 
@@ -134,7 +135,8 @@ export async function runAnalysis(supabase: Client, userId: string, input: Analy
       "AI analysis is temporarily unavailable. Basic resume analysis is still available.";
   }
 
-  const { data: analysis, error: insertError } = await supabase
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: analysis, error: insertError } = await supabaseAdmin
     .from("analyses")
     .insert({
       user_id: userId,
@@ -322,8 +324,9 @@ export async function chatWithAssistant(supabase: Client, userId: string, input:
 
   const { data: history } = await supabase
     .from("chat_messages")
-    .select("role, content")
+    .select("role, content, server_generated")
     .eq("session_id", sessionId)
+    .eq("user_id", userId)
     .order("created_at", { ascending: true })
     .limit(40);
 
@@ -367,10 +370,7 @@ Weaknesses: ${result?.weaknesses?.join(" | ") || "none"}`;
   try {
     reply = await chatCompletion([
       { role: "system", content: `${ASSISTANT_SYSTEM_PROMPT}\n\nUser context:\n${contextBlock}` },
-      ...(history ?? []).map((m) => ({
-        role: m.role as "user" | "assistant",
-        content: m.content,
-      })),
+      ...toTrustedChatHistory(history ?? []),
     ]);
   } catch (e) {
     const message =
@@ -380,11 +380,13 @@ Weaknesses: ${result?.weaknesses?.join(" | ") || "none"}`;
     return { sessionId, reply: null, error: message };
   }
 
-  await supabase.from("chat_messages").insert({
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.from("chat_messages").insert({
     session_id: sessionId,
     user_id: userId,
     role: "assistant",
     content: reply,
+    server_generated: true,
   });
   await supabase.from("chat_sessions").update({ title: session.title }).eq("id", sessionId);
 
