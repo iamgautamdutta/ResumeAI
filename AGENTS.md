@@ -11,3 +11,4 @@
 
 - Pin Nitro to the Vercel preset so production builds emit Vercel-compatible output while Lovable previews remain unchanged.
 - Keep analysis scores and assistant chat records server-generated; authenticated users may only create their own user messages and read their own analyses.
+- Bundle a versioned, attributed occupation/skills taxonomy locally and score it deterministically on the server so resume text never needs to be sent to a taxonomy service.

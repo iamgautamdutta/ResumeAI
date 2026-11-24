@@ -8,11 +8,14 @@ export type SkillCategory =
   | "Data Science"
   | "DevOps"
   | "Tools"
-  | "Soft Skills";
+  | "Soft Skills"
+  | "Knowledge"
+  | "Professional Skills";
 
 export interface Skill {
   name: string;
   category: SkillCategory;
+  taxonomyUri?: string;
 }
 
 export interface ParsedPersonal {
@@ -68,6 +71,8 @@ export interface SkillGapItem {
   skill: string;
   category: SkillCategory;
   priority: "High" | "Medium" | "Low";
+  source: "job-description" | "occupation-profile";
+  requirement: "required" | "mentioned" | "essential";
   why: string;
   learningPath: string[];
 }
@@ -81,6 +86,14 @@ export interface AnalysisResult {
   jobTitle: string | null;
   company: string | null;
   hasJobDescription: boolean;
+  occupationMatch?: {
+    name: string;
+    code: string;
+    titleSimilarity: number;
+    essentialSkillsMatched: number;
+    essentialSkillsTotal: number;
+    taxonomyVersion: string;
+  } | null;
   matchedSkills: Skill[];
   missingSkills: Skill[];
   extraSkills: Skill[];

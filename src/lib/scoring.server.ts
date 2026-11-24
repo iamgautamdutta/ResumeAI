@@ -6,7 +6,14 @@ import type {
   SkillGapItem,
   WeakStatement,
 } from "./analysis-types";
-import { extractSkills, learningPathFor } from "./skills-taxonomy";
+import { ESCO_TAXONOMY_VERSION } from "@/data/esco-taxonomy";
+import {
+  extractSkillMentions,
+  findOccupation,
+  getSkillKey,
+  occupationSkillProfile,
+} from "./occupation-taxonomy";
+import { learningPathFor } from "./skills-taxonomy";
 
 const STOPWORDS = new Set(
   `a an the and or but if then else for to of in on at by with from as is are was were be been being this that these those you your we our they their it its will shall can may must should would could not no nor so than too very just about into over under more most other some such own same up down out off again further once here there all any both each few own only own`.split(
@@ -50,10 +57,6 @@ export function cosineSimilarity(a: string, b: string): number {
 }
 
 const pct = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
-const uniqueByName = (skills: Skill[]) => {
-  const seen = new Set<string>();
-  return skills.filter((s) => (seen.has(s.name) ? false : (seen.add(s.name), true)));
-};
 
 interface Input {
   parsed: ParsedResume;
@@ -65,15 +68,68 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
   scores: Scores;
   result: AnalysisResult;
 } {
-  const resumeSkills = uniqueByName(parsed.skills);
-  const jobSkills = job ? uniqueByName(extractSkills(job.description)) : [];
+  const resumeSkillMentions = extractSkillMentions(resumeText);
+  const jobSkillMentions = job ? extractSkillMentions(job.description) : [];
+  const resumeSkills = resumeSkillMentions.map((mention) => mention.skill);
+  const resumeSkillKeys = new Set(resumeSkillMentions.map((mention) => mention.key));
+  const occupation = job ? findOccupation(job.title) : null;
+  const occupationProfile = occupationSkillProfile(occupation);
 
-  const resumeNames = new Set(resumeSkills.map((s) => s.name));
-  const jobNames = new Set(jobSkills.map((s) => s.name));
+  const expectedSkills = new Map<
+    string,
+    {
+      skill: Skill;
+      source: "job-description" | "occupation-profile";
+      requirement: "required" | "mentioned" | "essential" | "optional";
+      weight: number;
+      occurrences: number;
+    }
+  >();
+  for (const mention of jobSkillMentions) {
+    expectedSkills.set(mention.key, {
+      skill: mention.skill,
+      source: "job-description",
+      requirement: mention.required ? "required" : "mentioned",
+      weight: mention.required ? 2.4 : 1.6,
+      occurrences: mention.occurrences,
+    });
+  }
+  for (const skill of occupationProfile.essential) {
+    const key = getSkillKey(skill);
+    if (!expectedSkills.has(key)) {
+      expectedSkills.set(key, {
+        skill,
+        source: "occupation-profile",
+        requirement: "essential",
+        weight: 0.8,
+        occurrences: 0,
+      });
+    }
+  }
+  for (const skill of occupationProfile.optional) {
+    const key = getSkillKey(skill);
+    if (!expectedSkills.has(key)) {
+      expectedSkills.set(key, {
+        skill,
+        source: "occupation-profile",
+        requirement: "optional",
+        weight: 0.2,
+        occurrences: 0,
+      });
+    }
+  }
 
-  const matchedSkills = jobSkills.filter((s) => resumeNames.has(s.name));
-  const missingSkills = jobSkills.filter((s) => !resumeNames.has(s.name));
-  const extraSkills = resumeSkills.filter((s) => !jobNames.has(s.name));
+  const expectedSkillKeys = new Set(expectedSkills.keys());
+  const matchedTargets = [...expectedSkills.entries()].filter(([key]) =>
+    resumeSkillKeys.has(key),
+  );
+  const missingTargets = [...expectedSkills.entries()].filter(
+    ([key, target]) =>
+      !resumeSkillKeys.has(key) && target.requirement !== "optional",
+  );
+  const matchedSkills = matchedTargets.map(([, target]) => target.skill);
+  const missingSkills = missingTargets.map(([, target]) => target.skill);
+  const extraSkills = resumeSkills.filter((skill) => !expectedSkillKeys.has(getSkillKey(skill)));
 
   // --- Keyword analysis -----------------------------------------------------
   const resumeTokens = tokenize(resumeText);
@@ -101,8 +157,15 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
     : pct(Math.min(100, resumeSkills.length * 5 + 30));
 
   const skillsScore = job
-    ? jobSkills.length
-      ? pct((matchedSkills.length / jobSkills.length) * 100)
+    ? expectedSkills.size
+      ? pct(
+          ([...expectedSkills.entries()].reduce(
+            (sum, [key, target]) => sum + (resumeSkillKeys.has(key) ? target.weight : 0),
+            0,
+          ) /
+            [...expectedSkills.values()].reduce((sum, target) => sum + target.weight, 0)) *
+            100,
+        )
       : 60
     : pct(Math.min(100, resumeSkills.length * 6));
 
@@ -182,8 +245,8 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
   );
 
   const ats = pct(
-    keywordScore * 0.3 +
-      skillsScore * 0.25 +
+    keywordScore * 0.2 +
+      skillsScore * 0.35 +
       experienceScore * 0.15 +
       educationScore * 0.1 +
       projectScore * 0.1 +
@@ -192,22 +255,26 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
   );
 
   // --- Skill gap ------------------------------------------------------------
-  const jobLower = job?.description.toLowerCase() ?? "";
-  const skillGap: SkillGapItem[] = missingSkills
-    .map((skill) => {
-      const occurrences = jobLower.split(skill.name.toLowerCase()).length - 1;
-      const isRequired = /required|must have|requirements/.test(jobLower);
+  const skillGap: SkillGapItem[] = missingTargets
+    .map(([, target]) => {
+      const { skill, source, requirement, occurrences } = target;
       const priority: SkillGapItem["priority"] =
-        occurrences >= 2 || (isRequired && occurrences >= 1)
+        requirement === "required" || occurrences >= 2
           ? "High"
-          : occurrences === 1
-            ? "Medium"
-            : "Low";
+          : "Medium";
+      const why =
+        source === "job-description"
+          ? requirement === "required"
+            ? `${skill.name} is marked as required in the job description but was not detected in your resume.`
+            : `${skill.name} is listed in the job description but was not detected in your resume.`
+          : `${skill.name} is an essential skill in the ESCO ${occupation?.name ?? "occupation"} profile, but was not detected in your resume.`;
       return {
         skill: skill.name,
         category: skill.category,
         priority,
-        why: `${skill.name} appears in the job description${occurrences > 1 ? ` ${occurrences} times` : ""} but was not detected in your resume.`,
+        source,
+        requirement: requirement === "optional" ? "essential" : requirement,
+        why,
         learningPath: learningPathFor(skill.name),
       };
     })
@@ -270,6 +337,18 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
     jobTitle: job?.title ?? null,
     company: job?.company ?? null,
     hasJobDescription: Boolean(job),
+    occupationMatch: occupation
+      ? {
+          name: occupation.name,
+          code: occupation.code,
+          titleSimilarity: Math.round(occupation.matchScore * 100),
+          essentialSkillsMatched: occupationProfile.essential.filter((skill) =>
+            resumeSkillKeys.has(getSkillKey(skill)),
+          ).length,
+          essentialSkillsTotal: occupationProfile.essential.length,
+          taxonomyVersion: ESCO_TAXONOMY_VERSION,
+        }
+      : null,
     matchedSkills,
     missingSkills,
     extraSkills,
