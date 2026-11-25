@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/resumes/upload")({
       { name: "description", content: "Upload a PDF or DOCX resume and analyze it against a job description." },
       { property: "og:title", content: "Analyze a Resume — ResumeAI" },
       { property: "og:description", content: "Get an ATS score, skill gaps and AI suggestions in seconds." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: UploadPage,

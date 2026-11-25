@@ -10,6 +10,8 @@ export const Route = createFileRoute("/_authenticated/profile")({
       { name: "description", content: "Your ResumeAI account details and career preferences." },
       { property: "og:title", content: "Profile — ResumeAI" },
       { property: "og:description", content: "Manage your ResumeAI account information." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ProfilePage,

@@ -41,7 +41,6 @@ export interface OccupationSkillProfile {
 
 interface TaxonomyIndex {
   aliases: Map<string, number[]>;
-  skillIndexByUri: Map<string, number>;
   occupationByUri: Map<string, (typeof ESCO_OCCUPATIONS)[number]>;
   maxAliasWords: number;
 }
@@ -71,11 +70,9 @@ function getTaxonomyIndex(): TaxonomyIndex {
   if (cachedIndex) return cachedIndex;
 
   const aliases = new Map<string, number[]>();
-  const skillIndexByUri = new Map<string, number>();
   let maxAliasWords = 1;
 
   ESCO_SKILLS.forEach((skill, index) => {
-    skillIndexByUri.set(skill.uri, index);
     for (const surface of [skill.name, ...skill.aliases]) {
       const normalized = normalizePhrase(surface);
       const words = normalized ? normalized.split(" ") : [];
@@ -91,7 +88,7 @@ function getTaxonomyIndex(): TaxonomyIndex {
   const occupationByUri = new Map(
     ESCO_OCCUPATIONS.map((occupation) => [occupation.uri, occupation] as const),
   );
-  cachedIndex = { aliases, skillIndexByUri, occupationByUri, maxAliasWords };
+  cachedIndex = { aliases, occupationByUri, maxAliasWords };
   return cachedIndex;
 }
 
@@ -201,6 +198,38 @@ function legacySkillIndex(skill: Skill): number | undefined {
   return exact.length === 1 ? exact[0] : undefined;
 }
 
+function isRequiredLegacyMention(text: string, skillName: string): boolean {
+  const normalizedSkill = ` ${normalizePhrase(skillName)} `;
+  if (normalizedSkill.trim().length === 0) return false;
+
+  let inRequiredSection = false;
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      inRequiredSection = false;
+      continue;
+    }
+    if (REQUIRED_HEADING.test(trimmed)) {
+      inRequiredSection = true;
+      continue;
+    }
+    if (NON_REQUIRED_HEADING.test(trimmed)) {
+      inRequiredSection = false;
+      continue;
+    }
+    for (const segment of trimmed.split(/[.!?;]+/)) {
+      const normalizedSegment = ` ${normalizePhrase(segment)} `;
+      if (
+        normalizedSegment.includes(normalizedSkill) &&
+        (inRequiredSection || REQUIRED_SIGNAL.test(segment))
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** Extract ESCO concepts and the project's precise legacy technical aliases. */
 export function extractSkillMentions(text: string): SkillMention[] {
   const mentions = scanTaxonomyMentions(text);
@@ -221,7 +250,7 @@ export function extractSkillMentions(text: string): SkillMention[] {
       key,
       skill: resolvedSkill,
       occurrences: current?.occurrences ?? 1,
-      required: current?.required ?? false,
+      required: current?.required ?? isRequiredLegacyMention(text, skill.name),
     });
   }
 
@@ -304,9 +333,12 @@ export function occupationSkillProfile(
 export function getSkillKey(skill: Skill): string {
   if (skill.taxonomyUri) return skill.taxonomyUri;
   const ids = getTaxonomyIndex().aliases.get(normalizePhrase(skill.name)) ?? [];
-  if (ids.length === 1) {
-    const entry = ESCO_SKILLS[ids[0] ?? -1];
-    if (entry) return entry.uri;
-  }
+  const exact = ids.filter((id) => {
+    const entry = ESCO_SKILLS[id];
+    return entry ? normalizePhrase(entry.name) === normalizePhrase(skill.name) : false;
+  });
+  const resolved = exact.length === 1 ? exact[0] : ids.length === 1 ? ids[0] : undefined;
+  const entry = resolved === undefined ? undefined : ESCO_SKILLS[resolved];
+  if (entry) return entry.uri;
   return `legacy:${normalizePhrase(skill.name)}`;
 }

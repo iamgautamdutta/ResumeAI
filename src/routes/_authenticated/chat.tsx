@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/chat")({
       { name: "description", content: "Chat with an AI career assistant grounded in your own resume and analyses." },
       { property: "og:title", content: "AI Career Assistant — ResumeAI" },
       { property: "og:description", content: "Interview prep, skill gaps and resume rewrites, personalised to you." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ChatPage,

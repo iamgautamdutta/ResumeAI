@@ -19,6 +19,8 @@ export const Route = createFileRoute("/_authenticated/resumes/")({
       { name: "description", content: "All resumes you have uploaded to ResumeAI." },
       { property: "og:title", content: "My Resumes — ResumeAI" },
       { property: "og:description", content: "Manage and re-analyze your uploaded resumes." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ResumesPage,

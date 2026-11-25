@@ -16,6 +16,8 @@ export const Route = createFileRoute("/register")({
       { name: "description", content: "Create a free ResumeAI account to analyze your resume against any job description." },
       { property: "og:title", content: "Create your account — ResumeAI" },
       { property: "og:description", content: "Free AI resume analysis, ATS scoring and career guidance." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: RegisterPage,

@@ -36,6 +36,8 @@ export const Route = createFileRoute("/")({
         content:
           "AI resume analysis, ATS compatibility scoring, skill gap detection and a career assistant that knows your resume.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LandingPage,

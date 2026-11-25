@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/audit")({
         property: "og:description",
         content: "Review every upload, analysis and download made on your ResumeAI account.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuditPage,

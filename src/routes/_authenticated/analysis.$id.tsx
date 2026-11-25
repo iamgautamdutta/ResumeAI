@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_authenticated/analysis/$id")({
       { name: "description", content: "Detailed ATS score breakdown, skill gaps and AI recommendations for your resume." },
       { property: "og:title", content: "Analysis Report — ResumeAI" },
       { property: "og:description", content: "See exactly how your resume scores and what to fix next." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AnalysisPage,
@@ -23,8 +25,22 @@ interface AnalysisResult {
   strengths?: string[];
   weaknesses?: string[];
   suggestions?: string[];
-  matchedSkills?: string[];
+  matchedSkills?: (string | { name?: string })[];
   missingSkills?: { skill?: string; name?: string; reason?: string }[] | string[];
+  skillGap?: {
+    skill: string;
+    why: string;
+    priority: "High" | "Medium" | "Low";
+    source: "job-description" | "occupation-profile";
+  }[];
+  occupationMatch?: {
+    name: string;
+    code: string;
+    titleSimilarity: number;
+    essentialSkillsMatched: number;
+    essentialSkillsTotal: number;
+    taxonomyVersion: string;
+  } | null;
   missingKeywords?: string[];
   summary?: string;
 }
@@ -54,9 +70,26 @@ function AnalysisPage() {
     { label: "Structure", value: data.structure_score },
   ];
 
-  const missing = (result.missingSkills ?? []).map((m) =>
-    typeof m === "string" ? { skill: m, reason: undefined } : { skill: m.skill ?? m.name ?? "", reason: m.reason },
-  );
+  const missing = result.skillGap?.length
+    ? result.skillGap.map((gap) => ({
+        skill: gap.skill,
+        reason: gap.why,
+        source: gap.source,
+        priority: gap.priority,
+      }))
+    : (result.missingSkills ?? []).map((item) =>
+        typeof item === "string"
+          ? { skill: item, reason: undefined, source: undefined, priority: undefined }
+          : {
+              skill: item.skill ?? item.name ?? "",
+              reason: item.reason,
+              source: undefined,
+              priority: undefined,
+            },
+      );
+  const matched = (result.matchedSkills ?? [])
+    .map((skill) => (typeof skill === "string" ? skill : skill.name ?? ""))
+    .filter(Boolean);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -104,14 +137,29 @@ function AnalysisPage() {
       <Card>
         <CardContent className="p-6">
           <h2 className="text-sm font-semibold">Skills</h2>
+          {result.occupationMatch ? (
+            <p className="mt-2 text-xs text-muted-foreground">
+              <a
+                className="font-medium text-primary underline-offset-4 hover:underline"
+                href="https://esco.ec.europa.eu/"
+                target="_blank"
+                rel="noreferrer"
+              >
+                ESCO profile
+              </a>{" "}
+              {result.occupationMatch.name} ({result.occupationMatch.code}) · title similarity{" "}
+              {result.occupationMatch.titleSimilarity}% · {result.occupationMatch.essentialSkillsMatched}/
+              {result.occupationMatch.essentialSkillsTotal} essential skills found · {result.occupationMatch.taxonomyVersion}
+            </p>
+          ) : null}
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <div>
               <p className="text-xs font-medium text-muted-foreground">Matched</p>
               <div className="mt-2 flex flex-wrap gap-1.5">
-                {(result.matchedSkills ?? []).map((s) => (
+                {matched.map((s) => (
                   <Badge key={s} variant="outline">{s}</Badge>
                 ))}
-                {(result.matchedSkills ?? []).length === 0 ? (
+                {matched.length === 0 ? (
                   <p className="text-xs text-muted-foreground">None detected.</p>
                 ) : null}
               </div>
@@ -122,8 +170,16 @@ function AnalysisPage() {
                 {missing.map((m) => (
                   <li key={m.skill} className="text-sm">
                     <Badge variant="destructive">{m.skill}</Badge>
+                    {m.source ? (
+                      <Badge className="ml-1.5" variant="outline">
+                        {m.source === "job-description" ? "Job posting" : "Core role skill"}
+                      </Badge>
+                    ) : null}
+                    {m.priority ? (
+                      <span className="ml-2 text-xs text-muted-foreground">{m.priority} priority</span>
+                    ) : null}
                     {m.reason ? (
-                      <span className="ml-2 text-xs text-muted-foreground">{m.reason}</span>
+                      <p className="mt-1 text-xs text-muted-foreground">{m.reason}</p>
                     ) : null}
                   </li>
                 ))}

@@ -16,6 +16,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { name: "description", content: "Your resume scores, recent analyses and career progress." },
       { property: "og:title", content: "Dashboard — ResumeAI" },
       { property: "og:description", content: "Track ATS scores and resume improvements over time." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DashboardPage,

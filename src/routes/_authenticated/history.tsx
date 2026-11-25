@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/history")({
       { name: "description", content: "Every resume analysis you have run, with ATS scores over time." },
       { property: "og:title", content: "Analysis History — ResumeAI" },
       { property: "og:description", content: "Review past ATS scores and job matches." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: HistoryPage,

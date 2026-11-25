@@ -11,6 +11,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { name: "description", content: "Manage your ResumeAI account, privacy and session settings." },
       { property: "og:title", content: "Settings — ResumeAI" },
       { property: "og:description", content: "Account and privacy settings for ResumeAI." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,

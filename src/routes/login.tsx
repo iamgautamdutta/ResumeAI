@@ -16,6 +16,8 @@ export const Route = createFileRoute("/login")({
       { name: "description", content: "Log in to ResumeAI to analyze your resume and track your ATS scores." },
       { property: "og:title", content: "Log in — ResumeAI" },
       { property: "og:description", content: "Access your ResumeAI dashboard, analyses and career assistant." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LoginPage,
