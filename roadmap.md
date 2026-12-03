@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Enable no-login guest resume analysis with browser-local history and safe AI fallback.
+- [ ] Remove auth-only route walls and keep existing users' private data inaccessible to guests.
+- [ ] Verify public PDF analysis and guest chat on both preview and Vercel-compatible builds.
 - [ ] Keep production on Vercel and connect the new database (waiting for the user to create it and configure Vercel credentials).
 - [x] Prepare the Vercel cutover guide with the required environment variables, auth, storage, and security checks.
 - [ ] Move accounts, resumes, analyses, and activity history (waiting for the user-managed export/import and file transfer).
