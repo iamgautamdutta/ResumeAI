@@ -18,7 +18,7 @@ export type Database = {
         Row: {
           achievement_score: number
           ai_available: boolean
-          analysis_result: Json
+          analysis_result: NonNullable<Json>
           ats_score: number
           created_at: string
           education_score: number
@@ -32,10 +32,11 @@ export type Database = {
           structure_score: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_score?: number
           ai_available?: boolean
-          analysis_result?: Json
+          analysis_result?: NonNullable<Json>
           ats_score?: number
           created_at?: string
           education_score?: number
@@ -52,7 +53,7 @@ export type Database = {
         Update: {
           achievement_score?: number
           ai_available?: boolean
-          analysis_result?: Json
+          analysis_result?: NonNullable<Json>
           ats_score?: number
           created_at?: string
           education_score?: number
@@ -88,16 +89,17 @@ export type Database = {
           action: Database["public"]["Enums"]["audit_action"]
           analysis_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           resume_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: Database["public"]["Enums"]["audit_action"]
           analysis_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           resume_id?: string | null
           user_id: string
@@ -106,7 +108,7 @@ export type Database = {
           action?: Database["public"]["Enums"]["audit_action"]
           analysis_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           resume_id?: string | null
           user_id?: string
@@ -138,6 +140,7 @@ export type Database = {
           session_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -176,6 +179,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           analysis_id?: string | null
           created_at?: string
@@ -220,6 +224,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company?: string | null
           created_at?: string
@@ -246,6 +251,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -276,6 +282,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           file_path?: string | null
