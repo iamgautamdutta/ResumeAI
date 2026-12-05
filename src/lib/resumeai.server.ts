@@ -10,7 +10,7 @@ import {
   chatCompletion,
   isAIConfigured,
 } from "./llm.server";
-import { ParseError, extractDocumentText, parseResume } from "./resume-parser.server";
+import { ParseError, extractDocumentText, parseResume } from "./resume-parser";
 import { analyzeResume } from "./scoring.server";
 import { toTrustedChatHistory } from "./chat-history";
 
