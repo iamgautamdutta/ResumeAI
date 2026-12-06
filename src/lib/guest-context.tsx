@@ -1,0 +1,91 @@
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+
+import {
+  addGuestAnalysis,
+  addGuestMessage,
+  emptyGuestWorkspace,
+  readGuestWorkspace,
+  removeGuestWorkspace,
+  writeGuestWorkspace,
+} from "./guest-store";
+import type { GuestAnalysisRecord, GuestChatMessage, GuestResumeRecord, GuestWorkspace } from "./guest-types";
+
+interface GuestWorkspaceState {
+  workspace: GuestWorkspace;
+  ready: boolean;
+  saveAnalysis: (resume: GuestResumeRecord, analysis: GuestAnalysisRecord) => boolean;
+  addMessage: (message: GuestChatMessage) => boolean;
+  clearWorkspace: () => boolean;
+}
+
+const GuestWorkspaceContext = createContext<GuestWorkspaceState | null>(null);
+
+export function GuestWorkspaceProvider({ children }: { children: ReactNode }) {
+  const [workspace, setWorkspace] = useState<GuestWorkspace>(emptyGuestWorkspace);
+  const [ready, setReady] = useState(false);
+  const workspaceRef = useRef(workspace);
+  workspaceRef.current = workspace;
+
+  useEffect(() => {
+    const stored = readGuestWorkspace();
+    workspaceRef.current = stored;
+    setWorkspace(stored);
+    setReady(true);
+
+    function syncFromOtherTab(event: StorageEvent) {
+      if (event.key !== "resumeai.guest-workspace.v1") return;
+      const next = readGuestWorkspace();
+      workspaceRef.current = next;
+      setWorkspace(next);
+    }
+
+    window.addEventListener("storage", syncFromOtherTab);
+    return () => window.removeEventListener("storage", syncFromOtherTab);
+  }, []);
+
+  const commit = useCallback((next: GuestWorkspace) => {
+    workspaceRef.current = next;
+    setWorkspace(next);
+    try {
+      writeGuestWorkspace(next);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const saveAnalysis = useCallback(
+    (resume: GuestResumeRecord, analysis: GuestAnalysisRecord) =>
+      commit(addGuestAnalysis(workspaceRef.current, resume, analysis)),
+    [commit],
+  );
+
+  const addMessage = useCallback(
+    (message: GuestChatMessage) => commit(addGuestMessage(workspaceRef.current, message)),
+    [commit],
+  );
+
+  const clearWorkspace = useCallback(() => {
+    try {
+      removeGuestWorkspace();
+      const empty = emptyGuestWorkspace();
+      workspaceRef.current = empty;
+      setWorkspace(empty);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  return (
+    <GuestWorkspaceContext.Provider value={{ workspace, ready, saveAnalysis, addMessage, clearWorkspace }}>
+      {children}
+    </GuestWorkspaceContext.Provider>
+  );
+}
+
+export function useGuestWorkspace() {
+  const state = useContext(GuestWorkspaceContext);
+  if (!state) throw new Error("GuestWorkspaceProvider is missing.");
+  return state;
+}

@@ -11,8 +11,9 @@ import { lazy, useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { AuthProvider } from "@/hooks/useAuth";
+import { AppShell } from "@/components/app-shell";
 import { Toaster } from "@/components/ui/sonner";
+import { GuestWorkspaceProvider } from "@/lib/guest-context";
 
 function NotFoundComponent() {
   return (
@@ -127,11 +128,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
+      <GuestWorkspaceProvider>
+        <AppShell>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+        </AppShell>
         <Toaster position="top-right" richColors />
-      </AuthProvider>
+      </GuestWorkspaceProvider>
     </QueryClientProvider>
   );
 }
