@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -10,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useGuestWorkspace } from "@/lib/guest-context";
-import { analyzeGuestResumeFn } from "@/lib/guest.functions";
+import { analyzeGuestResumeClient } from "@/lib/guest-client";
 
 export const Route = createFileRoute("/resumes/upload")({
   head: () => ({
@@ -32,7 +31,6 @@ const MAX_TEXT_CHARS = 50_000;
 function UploadPage() {
   const navigate = useNavigate();
   const { saveAnalysis } = useGuestWorkspace();
-  const analyze = useServerFn(analyzeGuestResumeFn);
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -74,14 +72,12 @@ function UploadPage() {
       }
 
       setStep("Calculating your score…");
-      const { resume, analysis } = await analyze({
-        data: {
-          filename: file.name,
-          resumeText: text,
-          jobTitle: jobTitle.trim(),
-          company: company.trim(),
-          jobDescription: jobDescription.trim(),
-        },
+      const { resume, analysis } = analyzeGuestResumeClient({
+        filename: file.name,
+        resumeText: text,
+        jobTitle: jobTitle.trim(),
+        company: company.trim(),
+        jobDescription: jobDescription.trim(),
       });
       const saved = saveAnalysis(resume, analysis);
       if (saved) toast.success("Your analysis is ready.");

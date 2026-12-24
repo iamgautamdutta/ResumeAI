@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
 import { Bot, Loader2, Send, User } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -9,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useGuestWorkspace } from "@/lib/guest-context";
 import { fallbackCareerReply, makeGuestResumeContext } from "@/lib/guest-chat";
-import { guestChatFn } from "@/lib/guest.functions";
+import { answerGuestChatClient } from "@/lib/guest-client";
 
 export const Route = createFileRoute("/chat")({
   head: () => ({
@@ -32,7 +31,6 @@ const SUGGESTIONS = [
 ];
 
 function ChatPage() {
-  const request = useServerFn(guestChatFn);
   const { workspace, ready, addMessage } = useGuestWorkspace();
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -52,7 +50,7 @@ function ChatPage() {
     addMessage({ id: crypto.randomUUID(), role: "user", content: message, createdAt: new Date().toISOString(), aiAvailable: false });
 
     try {
-      const response = await request({ data: { message, resumeContext, history: priorHistory } });
+      const response = answerGuestChatClient({ message, resumeContext, history: priorHistory });
       setAiAvailable(response.aiAvailable);
       addMessage({
         id: crypto.randomUUID(),

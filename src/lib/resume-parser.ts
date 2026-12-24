@@ -23,7 +23,7 @@ export async function extractDocumentText(
       const { text } = await extractText(pdf, { mergePages: true });
       return cleanText(Array.isArray(text) ? text.join("\n") : String(text));
     }
-    if (fileType.includes("word") || fileType.includes("officedocument")) {
+    if (fileType.includes("docx") || fileType.includes("word") || fileType.includes("officedocument")) {
       const zip = await JSZip.loadAsync(buffer);
       const doc = zip.file("word/document.xml");
       if (!doc) throw new ParseError("Missing document body");
