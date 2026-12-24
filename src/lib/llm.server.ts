@@ -1,5 +1,5 @@
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.6-flash";
+const DEFAULT_GATEWAY_URL = process.env["AI_GATEWAY_URL"] ?? "";
+const DEFAULT_MODEL = process.env["AI_MODEL"] ?? "gpt-4o-mini";
 
 export class AIUnavailableError extends Error {}
 
@@ -9,28 +9,28 @@ export interface ChatMessage {
 }
 
 export function isAIConfigured(): boolean {
-  return Boolean(process.env["LOVABLE_API_KEY"]);
+  return Boolean(process.env["AI_API_KEY"] && DEFAULT_GATEWAY_URL);
 }
 
 export async function chatCompletion(
   messages: ChatMessage[],
   options: { temperature?: number; maxTokens?: number } = {},
 ): Promise<string> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) {
+  const apiKey = process.env["AI_API_KEY"];
+  if (!apiKey || !DEFAULT_GATEWAY_URL) {
     throw new AIUnavailableError(
       "AI features are not configured. Basic resume analysis is still available.",
     );
   }
 
-  const response = await fetch(GATEWAY_URL, {
+  const response = await fetch(DEFAULT_GATEWAY_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: MODEL,
+      model: DEFAULT_MODEL,
       messages,
       temperature: options.temperature ?? 0.4,
       max_tokens: options.maxTokens ?? 1200,

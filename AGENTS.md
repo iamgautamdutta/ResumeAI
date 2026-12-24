@@ -1,15 +1,6 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# Project Notes
 
-- Pin Nitro to the Vercel preset so production builds emit Vercel-compatible output while Lovable previews remain unchanged.
-- Keep analysis scores and assistant chat records server-generated; authenticated users may only create their own user messages and read their own analyses.
-- Bundle a versioned, attributed occupation/skills taxonomy locally and score it deterministically on the server so resume text never needs to be sent to a taxonomy service.
-- Serve a project-owned SVG favicon from the root route so browser tabs and bookmarks use the ResumeAI brand instead of template branding.
+- The live deployment runs as a privacy-first static SPA on GitHub Pages (`.github/workflows/deploy-pages.yml`) using `vite.pages.config.ts` and `npm run build:pages`.
+- PDF and DOCX parsing, deterministic ESCO-aware scoring, and browser-local history run entirely in the visitor's browser without requiring an account or server-side secrets.
+- Bundle the versioned, attributed occupation/skills taxonomy locally (`src/data/esco-taxonomy.ts`) so resume text is never sent to an external taxonomy service.
+- Serve the project-owned SVG favicon (`public/favicon.svg`) using Vite's base path so browser tabs and bookmarks use the ResumeAI brand on every route.
