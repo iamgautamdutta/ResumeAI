@@ -1,4 +1,5 @@
 import { scoreBand } from "@/lib/analysis-types";
+import { useTheme } from "@/lib/theme-context";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
 }
 
 export function ScoreRing({ score, size = 156, label = "ATS score", className }: Props) {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const clamped = Math.max(0, Math.min(100, Math.round(score)));
   const stroke = size < 120 ? 6 : 8;
   const radius = (size - stroke - 4) / 2;
@@ -17,12 +20,16 @@ export function ScoreRing({ score, size = 156, label = "ATS score", className }:
   const band = scoreBand(clamped);
 
   const color =
-    band.tone === "excellent"
-      ? "#0f6e56"
-      : band.tone === "good"
-        ? "#1f6f5b"
-        : band.tone === "warn"
-          ? "#b45309"
+    band.tone === "excellent" || band.tone === "good"
+      ? isDark
+        ? "#34d399"
+        : "#0f6e56"
+      : band.tone === "warn"
+        ? isDark
+          ? "#fbbf24"
+          : "#b45309"
+        : isDark
+          ? "#f87171"
           : "#b42318";
 
   const pillBg =
@@ -45,7 +52,7 @@ export function ScoreRing({ score, size = 156, label = "ATS score", className }:
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#ece9e1"
+          stroke={isDark ? "#2f2f2a" : "#ece9e1"}
           strokeWidth={stroke}
         />
         <circle

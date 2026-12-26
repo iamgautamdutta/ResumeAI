@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { scoreBand } from "@/lib/analysis-types";
 import { analyzeGuestResumeClient } from "@/lib/guest-client";
 import { useGuestWorkspace } from "@/lib/guest-context";
+import { useTheme } from "@/lib/theme-context";
 import {
   SAMPLE_COMPANY,
   SAMPLE_JOB_DESCRIPTION,
@@ -49,6 +50,8 @@ function scorePill(score: number) {
 function DashboardPage() {
   const navigate = useNavigate();
   const { workspace, ready, saveAnalysis } = useGuestWorkspace();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const latest = workspace.analyses[0] ?? null;
   const average = workspace.analyses.length
     ? Math.round(
@@ -191,24 +194,24 @@ function DashboardPage() {
             <div className="mt-6 h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 6, right: 8, left: -24, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ece9e1" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? "#2f2f2a" : "#ece9e1"} />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#62605a", fontSize: 12 }}
+                    tick={{ fill: isDark ? "#a29f96" : "#62605a", fontSize: 12 }}
                   />
                   <YAxis
                     domain={[0, 100]}
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#8c897f", fontSize: 11 }}
+                    tick={{ fill: isDark ? "#7f7c73" : "#8c897f", fontSize: 11 }}
                   />
                   <Tooltip
-                    cursor={{ fill: "#f4f2ec" }}
+                    cursor={{ fill: isDark ? "rgba(255,255,255,0.04)" : "#f4f2ec" }}
                     contentStyle={{
-                      backgroundColor: "#141413",
-                      border: "none",
+                      backgroundColor: isDark ? "#11110f" : "#141413",
+                      border: isDark ? "1px solid #2f2f2a" : "none",
                       borderRadius: "6px",
                       fontSize: "12px",
                       color: "#faf9f6",
@@ -219,7 +222,19 @@ function DashboardPage() {
                     {chartData.map((entry) => (
                       <Cell
                         key={entry.name}
-                        fill={entry.score >= 70 ? "#0f6e56" : entry.score >= 45 ? "#4a4843" : "#b45309"}
+                        fill={
+                          entry.score >= 70
+                            ? isDark
+                              ? "#34d399"
+                              : "#0f6e56"
+                            : entry.score >= 45
+                              ? isDark
+                                ? "#78756c"
+                                : "#4a4843"
+                              : isDark
+                                ? "#fbbf24"
+                                : "#b45309"
+                        }
                       />
                     ))}
                   </Bar>

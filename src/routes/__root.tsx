@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { AppShell } from "@/components/app-shell";
 import { Toaster } from "@/components/ui/sonner";
 import { GuestWorkspaceProvider } from "@/lib/guest-context";
+import { ThemeProvider, useTheme } from "@/lib/theme-context";
 
 function NotFoundComponent() {
   return (
@@ -119,18 +120,27 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function RootInner() {
+  const { theme } = useTheme();
+  return (
+    <GuestWorkspaceProvider>
+      <AppShell>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+      </AppShell>
+      <Toaster position="bottom-right" theme={theme} />
+    </GuestWorkspaceProvider>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
-      <GuestWorkspaceProvider>
-        <AppShell>
-          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-          <Outlet />
-        </AppShell>
-        <Toaster position="bottom-right" theme="light" />
-      </GuestWorkspaceProvider>
+      <ThemeProvider>
+        <RootInner />
+      </ThemeProvider>
     </QueryClientProvider>
   );
 }

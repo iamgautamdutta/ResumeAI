@@ -118,6 +118,40 @@
   --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.03);
 }
 
+.dark {
+  --background: #141412;
+  --foreground: #f2f0ea;
+  --surface: #1c1c19;
+  --surface-2: #252521;
+  --card: #1c1c19;
+  --card-foreground: #f2f0ea;
+  --popover: #1c1c19;
+  --popover-foreground: #f2f0ea;
+  --primary: #f2f0ea;
+  --primary-foreground: #141412;
+  --secondary: #262622;
+  --secondary-foreground: #e8e5dd;
+  --muted: #262622;
+  --muted-foreground: #a29f96;
+  --accent: #34d399;
+  --accent-foreground: #141412;
+  --destructive: #f87171;
+  --destructive-foreground: #141412;
+  --border: #2f2f2a;
+  --input: #3a3a34;
+  --ring: #34d399;
+  --sidebar: #181815;
+  --sidebar-foreground: #e4e1d8;
+  --sidebar-accent: #242420;
+  --sidebar-accent-foreground: #f2f0ea;
+  --sidebar-border: #2c2c27;
+  --shadow-sheet:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 14px 36px -14px rgba(0, 0, 0, 0.65);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
@@ -161,24 +195,133 @@
 }
 
 @utility paper-card {
-  background-color: #ffffff;
-  border: 1px solid #e4e1d9;
+  background-color: var(--card);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow-card);
 }
 
 @utility paper-sheet {
-  background-color: #ffffff;
-  border: 1px solid #dedad0;
+  background-color: var(--card);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow-sheet);
 }
 
 @utility brand-button {
-  background-color: #141413;
-  color: #faf9f6;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
   transition: background-color 150ms ease, transform 150ms ease;
   &:hover {
-    background-color: #292926;
+    opacity: 0.9;
   }
+}
+
+/* Automatic editorial charcoal mapping when .dark is enabled */
+.dark body {
+  background-color: #141412;
+  color: #f2f0ea;
+}
+.dark .bg-\[\#f8f7f3\],
+.dark .bg-\[\#f8f7f3\]\/95,
+.dark .bg-\[\#f8f7f3\]\/92 {
+  background-color: #141412 !important;
+}
+.dark .bg-\[\#f3f1eb\],
+.dark .bg-\[\#faf9f6\],
+.dark .bg-\[\#fbfaf7\] {
+  background-color: #181815 !important;
+}
+.dark .bg-white {
+  background-color: #1c1c19 !important;
+}
+.dark .bg-\[\#eceae3\],
+.dark .bg-\[\#efede6\] {
+  background-color: #262622 !important;
+}
+.dark .bg-\[\#e7f3ef\],
+.dark .bg-\[\#eef7f4\],
+.dark .bg-\[\#e5f3ee\],
+.dark .bg-\[\#f2f9f6\],
+.dark .bg-\[\#f4faf8\] {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+.dark .bg-\[\#fef3e2\],
+.dark .bg-\[\#fdf8ef\] {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+.dark .bg-\[\#fdecec\],
+.dark .bg-\[\#fdf2f1\] {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+}
+.dark .bg-\[\#141413\] {
+  background-color: #23231f !important;
+  color: #f2f0ea !important;
+}
+.dark .text-\[\#141413\],
+.dark .text-\[\#1f1f1c\],
+.dark .text-\[\#2d2c28\] {
+  color: #f2f0ea !important;
+}
+.dark .text-\[\#373632\],
+.dark .text-\[\#4b4943\] {
+  color: #d7d4cb !important;
+}
+.dark .text-\[\#57544e\],
+.dark .text-\[\#5c5a54\],
+.dark .text-\[\#62605a\],
+.dark .text-\[\#6b6861\],
+.dark .text-\[\#7a7770\],
+.dark .text-\[\#77746d\] {
+  color: #a29f96 !important;
+}
+.dark .text-\[\#0f6e56\],
+.dark .text-\[\#0b5643\] {
+  color: #6ee7b7 !important;
+}
+.dark .text-\[\#92400e\],
+.dark .text-\[\#b45309\] {
+  color: #fcd34d !important;
+}
+.dark .text-\[\#991b1b\],
+.dark .text-\[\#b42318\] {
+  color: #fca5a5 !important;
+}
+.dark .border-\[\#e4e1d9\],
+.dark .border-\[\#e0ddd4\],
+.dark .border-\[\#e8e5dd\],
+.dark .border-\[\#ece9e1\],
+.dark .border-\[\#efede7\],
+.dark .border-\[\#d8d4ca\],
+.dark .border-\[\#dad6cc\],
+.dark .border-\[\#ddd9cf\],
+.dark .border-\[\#cbc7bc\],
+.dark .divide-\[\#e4e1d9\] > :not([hidden]) ~ :not([hidden]),
+.dark .divide-\[\#ece9e1\] > :not([hidden]) ~ :not([hidden]),
+.dark .divide-\[\#efede7\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #2f2f2a !important;
+}
+.dark .border-\[\#cfe5dd\] {
+  border-color: rgba(52, 211, 153, 0.3) !important;
+}
+.dark .border-\[\#f0dfc2\] {
+  border-color: rgba(251, 191, 36, 0.3) !important;
+}
+.dark .ring-\[\#e4e1d9\] {
+  --tw-ring-color: #3a3a34 !important;
+}
+.dark .hover\:bg-\[\#eae7df\]:hover,
+.dark .hover\:bg-\[\#f1efe9\]:hover,
+.dark .hover\:bg-\[\#f4f2ec\]:hover,
+.dark .hover\:bg-\[\#faf9f6\]:hover {
+  background-color: #262622 !important;
+}
+.dark .hover\:text-\[\#141413\]:hover {
+  color: #f2f0ea !important;
+}
+.dark .prose {
+  color: #e6e3db !important;
+}
+.dark .prose strong {
+  color: #f2f0ea !important;
 }
 
 @utility emerald-button {

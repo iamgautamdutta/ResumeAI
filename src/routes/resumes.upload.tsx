@@ -26,6 +26,39 @@ import {
 } from "@/lib/sample-resume";
 import { cn } from "@/lib/utils";
 
+const ROLE_PRESETS = [
+  {
+    label: "Software Engineer",
+    title: "Full-Stack Software Engineer",
+    company: "Acme Cloud",
+    description: SAMPLE_JOB_DESCRIPTION,
+  },
+  {
+    label: "Data Analyst",
+    title: "Data Analyst",
+    company: "Northstar Analytics",
+    description: `We are looking for a Data Analyst to turn business data into actionable insights.
+
+Requirements:
+- Strong proficiency in SQL, Python, and Excel for querying and data cleaning.
+- Experience building interactive dashboards using Tableau or Power BI.
+- Solid foundation in statistics, A/B testing, and data visualization.
+- Ability to communicate findings clearly to product and leadership teams.`,
+  },
+  {
+    label: "Product Manager",
+    title: "Product Manager",
+    company: "Pulse Labs",
+    description: `We are hiring a Product Manager to lead our core customer experience roadmap.
+
+Requirements:
+- 2+ years defining product strategy, PRDs, and prioritization frameworks.
+- Experience collaborating with engineering, design, and analytics teams.
+- Familiarity with SQL, user research, A/B experimentation, and funnel metrics.
+- Strong stakeholder communication and agile delivery experience.`,
+  },
+] as const;
+
 export const Route = createFileRoute("/resumes/upload")({
   head: () => ({
     meta: [
@@ -333,11 +366,24 @@ function UploadPage() {
 
           {/* Target Role */}
           <div className="paper-card flex flex-col rounded-lg p-5 sm:p-6 lg:col-span-7">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-[14px] font-semibold text-[#141413]">2. Target job details</h2>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#62605a]">
-                Optional
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {ROLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setJobTitle(preset.title);
+                      setCompany(preset.company);
+                      setJobDescription(preset.description);
+                    }}
+                    className="rounded border border-[#dedad0] bg-[#faf9f6] px-2 py-0.5 text-[10.5px] font-medium text-[#5c5a54] transition-colors hover:border-[#0f6e56] hover:text-[#141413]"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="flex flex-1 flex-col gap-4">

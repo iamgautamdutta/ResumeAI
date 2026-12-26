@@ -113,7 +113,7 @@ function ChatPage() {
               variant="outline"
               size="sm"
               onClick={onClear}
-              className="h-7 gap-1 rounded border-[#d8d4ca] bg-white px-2.5 text-[11px] text-[#62605a] hover:border-[#b42318] hover:text-[#b42318]"
+              className="h-7 gap-1 rounded border-[#d8d4ca] bg-white px-2.5 text-[11px] text-[#5c5a54] hover:border-[#b42318] hover:bg-[#fdf2f1] hover:text-[#b42318]"
             >
               <Trash2 className="size-3" />
               Clear chat

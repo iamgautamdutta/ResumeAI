@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { BrandMark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useGuestWorkspace } from "@/lib/guest-context";
 import { cn } from "@/lib/utils";
@@ -94,12 +95,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="border-t border-[#e0ddd4] pt-4 text-[11px] leading-relaxed text-[#62605a]">
-          <div className="flex items-center gap-1.5 font-medium text-[#141413]">
-            <ShieldCheck className="size-3.5 text-[#0f6e56]" />
-            Stored locally
+        <div className="space-y-3 border-t border-[#e0ddd4] pt-4 text-[11px] leading-relaxed text-[#62605a]">
+          <ThemeToggle showLabel className="w-full justify-start" />
+          <div>
+            <div className="flex items-center gap-1.5 font-medium text-[#141413]">
+              <ShieldCheck className="size-3.5 text-[#0f6e56]" />
+              Stored locally
+            </div>
+            <p className="mt-1">Files are parsed in your browser and never uploaded.</p>
           </div>
-          <p className="mt-1">Files are parsed in your browser and never uploaded.</p>
         </div>
       </aside>
 
@@ -108,12 +112,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header className="no-print sticky top-0 z-30 border-b border-[#e4e1d9] bg-[#f8f7f3]/95 px-4 py-3 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between gap-2">
             <BrandMark to="/" />
-            <Button asChild size="sm" className="brand-button h-8 rounded-md px-3 text-xs font-medium">
-              <Link to="/resumes/upload">
-                <Plus className="size-3.5" />
-                New check
-              </Link>
-            </Button>
+            <div className="flex items-center gap-2">
+              <ThemeToggle className="h-8 w-8" />
+              <Button asChild size="sm" className="brand-button h-8 rounded-md px-3 text-xs font-medium">
+                <Link to="/resumes/upload">
+                  <Plus className="size-3.5" />
+                  New check
+                </Link>
+              </Button>
+            </div>
           </div>
           <nav className="mt-3 flex gap-1 overflow-x-auto pb-0.5" aria-label="Workspace">
             {NAV.map((item) => {

@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { BrandMark } from "@/components/brand";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { analyzeGuestResumeClient } from "@/lib/guest-client";
 import { useGuestWorkspace } from "@/lib/guest-context";
@@ -134,10 +135,11 @@ function LandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <ThemeToggle />
             <Link
               to="/dashboard"
-              className="hidden text-[13px] font-medium text-[#5c5a54] transition-colors hover:text-[#141413] sm:inline"
+              className="hidden px-1 text-[13px] font-medium text-[#5c5a54] transition-colors hover:text-[#141413] sm:inline"
             >
               Dashboard
             </Link>
