@@ -1,13 +1,13 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Bot,
   FileText,
   History,
   LayoutDashboard,
+  MessageSquare,
+  Plus,
   ScanSearch,
   Settings,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 import { BrandMark } from "@/components/brand";
@@ -17,11 +17,11 @@ import { cn } from "@/lib/utils";
 
 const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, countKey: null },
-  { to: "/resumes/upload", label: "Resume analyzer", icon: ScanSearch, countKey: null },
+  { to: "/resumes/upload", label: "Analyzer", icon: ScanSearch, countKey: null },
   { to: "/resumes", label: "Resumes", icon: FileText, countKey: "resumes" },
   { to: "/history", label: "History", icon: History, countKey: "analyses" },
-  { to: "/chat", label: "Career assistant", icon: Bot, countKey: null },
-  { to: "/settings", label: "Settings", icon: Settings, countKey: null },
+  { to: "/chat", label: "Assistant", icon: MessageSquare, countKey: null },
+  { to: "/settings", label: "Privacy", icon: Settings, countKey: null },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -31,15 +31,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isLanding = pathname === "/" || pathname === "";
 
   if (isLanding) {
-    return (
-      <div className="relative min-h-screen">
-        <div
-          className="ambient-grid pointer-events-none fixed inset-0 -z-10 opacity-60"
-          aria-hidden="true"
-        />
-        {children}
-      </div>
-    );
+    return <div className="min-h-screen bg-[#f8f7f3] text-[#141413]">{children}</div>;
   }
 
   const counts = {
@@ -55,35 +47,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="relative min-h-screen lg:flex">
-      {/* Subtle ambient background grid */}
-      <div
-        className="ambient-grid pointer-events-none fixed inset-0 -z-10 opacity-70"
-        aria-hidden="true"
-      />
-
-      {/* Desktop Sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-[268px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 backdrop-blur-xl lg:flex">
-        <div className="px-1.5 pt-1">
+    <div className="min-h-screen bg-[#f8f7f3] text-[#141413] lg:flex">
+      {/* Desktop Left Rail */}
+      <aside className="no-print sticky top-0 hidden h-screen w-[240px] shrink-0 flex-col border-r border-[#e4e1d9] bg-[#f3f1eb] px-3.5 py-5 lg:flex">
+        <div className="px-2">
           <BrandMark to="/" showTagline />
         </div>
 
         <Button
           asChild
           size="sm"
-          className="mt-6 w-full justify-center gap-2 rounded-xl gradient-brand border-0 text-white shadow-glow transition-transform duration-200 hover:scale-[1.015] hover:opacity-95"
+          className="brand-button mt-6 h-9 w-full justify-center gap-1.5 rounded-md border-0 text-[13px] font-medium"
         >
           <Link to="/resumes/upload">
-            <Sparkles className="size-3.5" />
-            New Analysis
+            <Plus className="size-3.5" />
+            New check
           </Link>
         </Button>
 
-        <div className="mt-6 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/75">
-          Workspace
-        </div>
-
-        <nav className="mt-2 flex flex-1 flex-col gap-1" aria-label="Main">
+        <nav className="mt-6 flex flex-1 flex-col gap-0.5" aria-label="Workspace">
           {NAV.map((item) => {
             const active = isNavActive(item.to);
             const count = item.countKey ? counts[item.countKey] : 0;
@@ -92,71 +74,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "group relative flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-150",
+                  "flex items-center justify-between rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors",
                   active
-                    ? "bg-sidebar-accent text-foreground ring-1 ring-primary/30"
-                    : "text-muted-foreground hover:bg-white/[0.045] hover:text-foreground",
+                    ? "bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.06)] ring-1 ring-[#e4e1d9]"
+                    : "text-[#5c5a54] hover:bg-[#eae7df] hover:text-[#141413]",
                 )}
               >
-                {active ? (
-                  <span
-                    className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full gradient-brand"
-                    aria-hidden="true"
-                  />
-                ) : null}
-                <span className="flex items-center gap-3">
+                <span className="flex items-center gap-2.5">
                   <item.icon
-                    className={cn(
-                      "size-4 shrink-0 transition-colors",
-                      active ? "text-primary" : "text-muted-foreground group-hover:text-foreground",
-                    )}
+                    className={cn("size-4 shrink-0", active ? "text-[#0f6e56]" : "text-[#7a7770]")}
                   />
                   {item.label}
                 </span>
                 {count > 0 ? (
-                  <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold tabular-nums text-foreground/85">
-                    {count}
-                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-[#62605a]">{count}</span>
                 ) : null}
               </Link>
             );
           })}
         </nav>
 
-        {/* Privacy badge */}
-        <div className="mt-4 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3.5">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-emerald-400" />
-            </span>
-            Private Mode Active
-            <ShieldCheck className="ml-auto size-3.5 text-emerald-400" />
+        <div className="border-t border-[#e0ddd4] pt-4 text-[11px] leading-relaxed text-[#62605a]">
+          <div className="flex items-center gap-1.5 font-medium text-[#141413]">
+            <ShieldCheck className="size-3.5 text-[#0f6e56]" />
+            Stored locally
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
-            Parsing &amp; scoring run locally in your browser. Zero files leave your device.
-          </p>
+          <p className="mt-1">Files are parsed in your browser and never uploaded.</p>
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Main Content */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        {/* Mobile Header */}
-        <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-background/80 px-4 py-3 backdrop-blur-xl lg:hidden">
+        <header className="no-print sticky top-0 z-30 border-b border-[#e4e1d9] bg-[#f8f7f3]/95 px-4 py-3 backdrop-blur lg:hidden">
           <div className="flex items-center justify-between gap-2">
             <BrandMark to="/" />
-            <Button
-              asChild
-              size="sm"
-              className="rounded-xl gradient-brand border-0 text-white shadow-glow"
-            >
+            <Button asChild size="sm" className="brand-button h-8 rounded-md px-3 text-xs font-medium">
               <Link to="/resumes/upload">
-                <Sparkles className="size-3.5" />
-                Analyze
+                <Plus className="size-3.5" />
+                New check
               </Link>
             </Button>
           </div>
-          <nav className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5" aria-label="Main">
+          <nav className="mt-3 flex gap-1 overflow-x-auto pb-0.5" aria-label="Workspace">
             {NAV.map((item) => {
               const active = isNavActive(item.to);
               return (
@@ -164,13 +123,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
                     active
-                      ? "bg-primary/15 text-foreground ring-1 ring-primary/30"
-                      : "text-muted-foreground hover:bg-white/[0.05] hover:text-foreground",
+                      ? "bg-white text-[#141413] ring-1 ring-[#e4e1d9]"
+                      : "text-[#5c5a54] hover:text-[#141413]",
                   )}
                 >
-                  <item.icon className={cn("size-3.5", active ? "text-primary" : "")} />
+                  <item.icon className="size-3.5" />
                   {item.label}
                 </Link>
               );
@@ -178,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-9">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-10">
           {children}
         </main>
       </div>

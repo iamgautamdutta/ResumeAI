@@ -1,14 +1,5 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  Bot,
-  ChevronRight,
-  FileText,
-  ScanSearch,
-  Sparkles,
-  TrendingUp,
-  Wand2,
-} from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -43,25 +34,16 @@ export const Route = createFileRoute("/dashboard")({
         name: "description",
         content: "Review your locally saved resume analyses and recent ATS scores.",
       },
-      { property: "og:title", content: "Dashboard — ResumeAI" },
-      {
-        property: "og:description",
-        content: "Your resume analyses and scores, saved in this browser.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: DashboardPage,
 });
 
-function scorePillClass(score: number) {
+function scorePill(score: number) {
   const { tone } = scoreBand(score);
-  if (tone === "excellent")
-    return "bg-emerald-500/15 text-emerald-300 border-emerald-400/25";
-  if (tone === "good") return "bg-primary/15 text-indigo-200 border-primary/30";
-  if (tone === "warn") return "bg-amber-500/15 text-amber-300 border-amber-400/25";
-  return "bg-rose-500/15 text-rose-300 border-rose-400/25";
+  if (tone === "excellent" || tone === "good") return "bg-[#e7f3ef] text-[#0b5643]";
+  if (tone === "warn") return "bg-[#fef3e2] text-[#92400e]";
+  return "bg-[#fdecec] text-[#991b1b]";
 }
 
 function DashboardPage() {
@@ -79,13 +61,13 @@ function DashboardPage() {
 
   const chartData = latest
     ? [
-        { name: "Keywords", score: Math.round(latest.scores.keyword), fill: "#6366f1" },
-        { name: "Skills", score: Math.round(latest.scores.skills), fill: "#8b5cf6" },
-        { name: "Exp.", score: Math.round(latest.scores.experience), fill: "#a855f7" },
-        { name: "Projects", score: Math.round(latest.scores.project), fill: "#06b6d4" },
-        { name: "Edu.", score: Math.round(latest.scores.education), fill: "#10b981" },
-        { name: "Impact", score: Math.round(latest.scores.achievement), fill: "#f59e0b" },
-        { name: "Format", score: Math.round(latest.scores.structure), fill: "#ec4899" },
+        { name: "Keywords", score: Math.round(latest.scores.keyword) },
+        { name: "Skills", score: Math.round(latest.scores.skills) },
+        { name: "Exp.", score: Math.round(latest.scores.experience) },
+        { name: "Projects", score: Math.round(latest.scores.project) },
+        { name: "Edu.", score: Math.round(latest.scores.education) },
+        { name: "Impact", score: Math.round(latest.scores.achievement) },
+        { name: "Format", score: Math.round(latest.scores.structure) },
       ]
     : [];
 
@@ -98,198 +80,166 @@ function DashboardPage() {
       jobDescription: SAMPLE_JOB_DESCRIPTION,
     });
     saveAnalysis(resume, analysis);
-    toast.success("Sample report generated!");
+    toast.success("Sample report generated locally.");
     navigate({ to: "/analysis/$id", params: { id: analysis.id } });
   }
 
   return (
-    <div className="space-y-6 animate-fade-up">
-      {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="space-y-8">
+      {/* Editorial Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e4e1d9] pb-6">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#62605a]">
             Overview
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Resume dashboard
+          <h1 className="font-display mt-1.5 text-[2.25rem] leading-none text-[#141413] sm:text-[2.6rem]">
+            Dashboard
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Track your ATS scores, skill readiness, and reports stored privately in this browser.
+          <p className="mt-2 text-[14px] text-[#5c5a54]">
+            Scores and reports saved locally in this browser.
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
           <Button
             asChild
-            className="gap-2 rounded-xl gradient-brand border-0 text-white shadow-glow transition-transform hover:scale-[1.015]"
+            size="sm"
+            className="brand-button h-9 rounded-md border-0 px-4 text-[13px] font-medium"
           >
-            <Link to="/resumes/upload">
-              <Sparkles className="size-4" /> Analyze a resume
-            </Link>
+            <Link to="/resumes/upload">New check</Link>
           </Button>
           <Button
             asChild
+            size="sm"
             variant="outline"
-            className="gap-2 rounded-xl border-white/15 bg-white/[0.04] hover:bg-white/[0.08]"
+            className="h-9 rounded-md border-[#d8d4ca] bg-white px-4 text-[13px] font-medium text-[#141413] hover:bg-[#f1efe9]"
           >
-            <Link to="/chat">
-              <Bot className="size-4 text-primary" /> Ask assistant
-            </Link>
+            <Link to="/chat">Open assistant</Link>
           </Button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Saved Resumes"
-          value={workspace.resumes.length}
-          icon={FileText}
-          tint="bg-indigo-500/15 text-indigo-300 ring-indigo-400/25"
-        />
-        <StatCard
-          label="Analyses Run"
-          value={workspace.analyses.length}
-          icon={ScanSearch}
-          tint="bg-violet-500/15 text-violet-300 ring-violet-400/25"
-        />
-        <StatCard
-          label="Average ATS"
-          value={average}
-          icon={TrendingUp}
-          suffix="/100"
-          tint="bg-cyan-500/15 text-cyan-300 ring-cyan-400/25"
-        />
-        <StatCard
-          label="Latest ATS"
-          value={latest?.scores.ats ?? 0}
-          icon={Sparkles}
-          suffix="/100"
-          tint="bg-emerald-500/15 text-emerald-300 ring-emerald-400/25"
-        />
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 divide-y divide-[#e4e1d9] rounded-lg border border-[#e4e1d9] bg-white sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+        {[
+          { label: "Saved resumes", value: workspace.resumes.length },
+          { label: "Checks run", value: workspace.analyses.length },
+          { label: "Average ATS", value: average, suffix: "/100" },
+          { label: "Latest ATS", value: latest?.scores.ats ?? 0, suffix: "/100" },
+        ].map((stat) => (
+          <div key={stat.label} className="p-5">
+            <p className="text-[12px] font-medium text-[#62605a]">{stat.label}</p>
+            <p className="mt-2 font-mono text-[28px] font-semibold leading-none tracking-tight text-[#141413] tabular-nums">
+              {stat.value}
+              {stat.suffix ? (
+                <span className="ml-1 text-[13px] font-normal text-[#7a7770]">{stat.suffix}</span>
+              ) : null}
+            </p>
+          </div>
+        ))}
       </div>
 
       {/* Spotlight + Breakdown */}
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="glass-card flex flex-col items-center rounded-2xl p-6 lg:col-span-4">
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="paper-card flex flex-col items-center rounded-lg p-6 lg:col-span-4">
           <div className="flex w-full items-center justify-between">
-            <h2 className="text-sm font-semibold">Latest ATS score</h2>
+            <h2 className="text-[13px] font-semibold text-[#141413]">Latest score</h2>
             {latest ? (
               <Link
                 to="/analysis/$id"
                 params={{ id: latest.id }}
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-[12px] font-medium text-[#0f6e56] hover:underline"
               >
-                Full report ↗
+                Open report →
               </Link>
             ) : null}
           </div>
-          <div className="my-5">
-            <ScoreRing score={latest?.scores.ats ?? 0} size={178} />
+          <div className="my-6">
+            <ScoreRing score={latest?.scores.ats ?? 0} size={166} />
           </div>
-          {latest ? (
-            <div className="w-full rounded-xl border border-white/[0.07] bg-white/[0.03] px-3.5 py-2.5 text-center">
-              <p className="truncate text-xs font-semibold text-foreground">
-                {latest.jobTitle || latest.filename}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                {latest.company ? `${latest.company} · ` : ""}
-                {new Date(latest.createdAt).toLocaleDateString()}
-              </p>
-            </div>
-          ) : (
-            <p className="text-center text-xs leading-relaxed text-muted-foreground">
-              Upload a resume or launch the sample demo to see your first ATS breakdown.
-            </p>
-          )}
+          <p className="text-center text-[12px] leading-relaxed text-[#62605a]">
+            {latest
+              ? `${latest.jobTitle || latest.filename}${latest.company ? ` · ${latest.company}` : ""}`
+              : "Run a resume check to populate your score."}
+          </p>
         </div>
 
-        <div className="glass-card flex flex-col rounded-2xl p-6 lg:col-span-8">
+        <div className="paper-card flex flex-col rounded-lg p-6 lg:col-span-8">
           <div className="flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-sm font-semibold">
-                {latest ? "Score breakdown by category" : "Recent analyses"}
+              <h2 className="text-[13px] font-semibold text-[#141413]">
+                {latest ? "Category breakdown" : "Recent reports"}
               </h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-[12px] text-[#62605a]">
                 {latest
-                  ? `Showing category scores for ${latest.jobTitle || latest.filename}`
-                  : "Your analyzed resumes will appear here."}
+                  ? `Showing seven dimensions for ${latest.jobTitle || latest.filename}`
+                  : "Your saved resume reviews will show up here."}
               </p>
             </div>
             <Link
               to="/history"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0f6e56] hover:underline"
             >
-              View history <ArrowRight className="size-3" />
+              History <ArrowRight className="size-3" />
             </Link>
           </div>
 
           {latest ? (
-            <div className="mt-5 h-[220px] w-full">
+            <div className="mt-6 h-[220px] w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
-                  <CartesianGrid
-                    strokeDasharray="3 3"
-                    vertical={false}
-                    stroke="rgba(255,255,255,0.06)"
-                  />
+                <BarChart data={chartData} margin={{ top: 6, right: 8, left: -24, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ece9e1" />
                   <XAxis
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#94a3b8", fontSize: 12 }}
+                    tick={{ fill: "#62605a", fontSize: 12 }}
                   />
                   <YAxis
                     domain={[0, 100]}
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#64748b", fontSize: 11 }}
+                    tick={{ fill: "#8c897f", fontSize: 11 }}
                   />
                   <Tooltip
-                    cursor={{ fill: "rgba(255,255,255,0.04)" }}
+                    cursor={{ fill: "#f4f2ec" }}
                     contentStyle={{
-                      backgroundColor: "rgba(15, 20, 38, 0.96)",
-                      border: "1px solid rgba(255,255,255,0.12)",
-                      borderRadius: "12px",
+                      backgroundColor: "#141413",
+                      border: "none",
+                      borderRadius: "6px",
                       fontSize: "12px",
-                      color: "#f8fafc",
+                      color: "#faf9f6",
                     }}
                     formatter={(val: number) => [`${val}%`, "Score"]}
                   />
-                  <Bar dataKey="score" radius={[8, 8, 4, 4]} maxBarSize={42}>
+                  <Bar dataKey="score" radius={[4, 4, 0, 0]} maxBarSize={38}>
                     {chartData.map((entry) => (
-                      <Cell key={entry.name} fill={entry.fill} />
+                      <Cell
+                        key={entry.name}
+                        fill={entry.score >= 70 ? "#0f6e56" : entry.score >= 45 ? "#4a4843" : "#b45309"}
+                      />
                     ))}
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           ) : (
-            <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-white/[0.02] p-8 text-center">
-              <div className="flex size-12 items-center justify-center rounded-2xl bg-primary/15 text-primary ring-1 ring-primary/25">
-                <ScanSearch className="size-6" />
-              </div>
-              <p className="mt-3 text-sm font-semibold text-foreground">No analyses saved yet</p>
-              <p className="mt-1 max-w-sm text-xs text-muted-foreground">
-                Analyze your own PDF/DOCX resume or explore a live sample report in one click.
+            <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-md border border-dashed border-[#cbc7bc] bg-[#faf9f6] p-8 text-center">
+              <p className="text-[14px] font-medium text-[#141413]">No reviews saved yet</p>
+              <p className="mt-1 max-w-sm text-[12px] text-[#62605a]">
+                Upload a PDF or Word resume, or inspect a sample report first.
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-                <Button
-                  asChild
-                  size="sm"
-                  className="gap-1.5 rounded-xl gradient-brand border-0 text-white shadow-glow"
-                >
-                  <Link to="/resumes/upload">
-                    <Sparkles className="size-3.5" /> Analyze your first resume
-                  </Link>
+                <Button asChild size="sm" className="brand-button rounded-md px-4 text-xs font-medium">
+                  <Link to="/resumes/upload">Analyze a resume</Link>
                 </Button>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   onClick={runSample}
-                  className="gap-1.5 rounded-xl border-white/15 bg-white/[0.04]"
+                  className="rounded-md border-[#d8d4ca] bg-white px-4 text-xs font-medium text-[#141413] hover:bg-[#f1efe9]"
                 >
-                  <Wand2 className="size-3.5 text-primary" /> Try sample report
+                  Load sample report
                 </Button>
               </div>
             </div>
@@ -297,87 +247,51 @@ function DashboardPage() {
         </div>
       </div>
 
-      {/* Recent List when data exists */}
+      {/* Recent Table Rows */}
       {workspace.analyses.length > 0 ? (
-        <div className="glass-card rounded-2xl p-6">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">Recent analyses</h2>
+        <div className="paper-card overflow-hidden rounded-lg">
+          <div className="flex items-center justify-between border-b border-[#e4e1d9] px-5 py-3.5">
+            <h2 className="text-[13px] font-semibold text-[#141413]">Recent checks</h2>
             <Link
               to="/history"
-              className="text-xs font-medium text-primary hover:underline"
+              className="text-[12px] font-medium text-[#0f6e56] hover:underline"
             >
-              See all ({workspace.analyses.length})
+              View all ({workspace.analyses.length})
             </Link>
           </div>
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <div className="divide-y divide-[#ece9e1]">
             {workspace.analyses.slice(0, 6).map((analysis) => (
               <Link
                 key={analysis.id}
                 to="/analysis/$id"
                 params={{ id: analysis.id }}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-3.5 transition-all hover:border-primary/40 hover:bg-white/[0.05]"
+                className="group flex items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-[#faf9f6]"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">
+                  <p className="truncate text-[13.5px] font-medium text-[#141413]">
                     {analysis.jobTitle || analysis.filename}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                  <p className="mt-0.5 truncate text-[12px] text-[#62605a]">
                     {analysis.company ? `${analysis.company} · ` : ""}
                     {new Date(analysis.createdAt).toLocaleDateString()}
                   </p>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex shrink-0 items-center gap-3">
                   <span
                     className={cn(
-                      "rounded-full border px-2.5 py-0.5 text-xs font-bold tabular-nums",
-                      scorePillClass(analysis.scores.ats),
+                      "rounded px-2 py-0.5 font-mono text-[12px] font-semibold tabular-nums",
+                      scorePill(analysis.scores.ats),
                     )}
                   >
                     {analysis.scores.ats}
                   </span>
-                  <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                  <ChevronRight className="size-4 text-[#8c897f] transition-transform group-hover:translate-x-0.5 group-hover:text-[#141413]" />
                 </div>
               </Link>
             ))}
           </div>
         </div>
       ) : null}
-    </div>
-  );
-}
-
-function StatCard({
-  label,
-  value,
-  icon: Icon,
-  suffix,
-  tint,
-}: {
-  label: string;
-  value: number;
-  icon: React.ComponentType<{ className?: string }>;
-  suffix?: string;
-  tint: string;
-}) {
-  return (
-    <div className="glass-card glass-card-hover rounded-2xl p-5">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-muted-foreground">{label}</p>
-        <span
-          className={cn(
-            "inline-flex size-8 items-center justify-center rounded-xl ring-1",
-            tint,
-          )}
-        >
-          <Icon className="size-4" />
-        </span>
-      </div>
-      <p className="mt-4 text-3xl font-extrabold tracking-tight tabular-nums">
-        {value}
-        {suffix ? (
-          <span className="ml-1 text-sm font-medium text-muted-foreground">{suffix}</span>
-        ) : null}
-      </p>
     </div>
   );
 }

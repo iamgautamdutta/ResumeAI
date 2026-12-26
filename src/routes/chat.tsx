@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Bot, FileText, Loader2, Send, Sparkles, User } from "lucide-react";
+import { Loader2, Send } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 
@@ -12,18 +12,11 @@ import { useGuestWorkspace } from "@/lib/guest-context";
 export const Route = createFileRoute("/chat")({
   head: () => ({
     meta: [
-      { title: "Career Assistant — ResumeAI" },
+      { title: "Assistant — ResumeAI" },
       {
         name: "description",
         content: "Ask career questions with private, browser-saved resume context.",
       },
-      { property: "og:title", content: "Career Assistant — ResumeAI" },
-      {
-        property: "og:description",
-        content: "Get career guidance based on your saved resume analysis.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: ChatPage,
@@ -79,59 +72,44 @@ function ChatPage() {
   if (!ready) return null;
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-11.5rem)] min-h-[520px] max-w-4xl flex-col animate-fade-up">
+    <div className="flex h-[calc(100vh-9.5rem)] min-h-[520px] flex-col">
       {/* Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#e4e1d9] pb-5">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#62605a]">
             Coaching
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight sm:text-3xl">
-            Career assistant
+          <h1 className="font-display mt-1.5 text-[2.25rem] leading-none text-[#141413] sm:text-[2.6rem]">
+            Assistant
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Practical guidance grounded in your extracted skills and latest analysis — without
-            contact details.
+          <p className="mt-2 text-[14px] text-[#5c5a54]">
+            Guidance grounded in your latest extracted skills and gaps — without contact details.
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-muted-foreground">
-          <FileText className="size-3.5 text-primary" />
-          {latestResume ? (
-            <span className="max-w-[200px] truncate text-foreground/90">
-              {latestResume.filename}
-            </span>
-          ) : (
-            <span>No resume linked yet</span>
-          )}
-        </div>
+        <span className="rounded border border-[#e0ddd4] bg-white px-2.5 py-1 font-mono text-[11px] text-[#5c5a54]">
+          {latestResume ? `Linked: ${latestResume.filename}` : "No resume linked yet"}
+        </span>
       </div>
 
-      {/* Chat Panel */}
-      <div className="glass-card mt-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl">
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
+      {/* Conversation Sheet */}
+      <div className="paper-card mt-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5 sm:p-7">
           {workspace.messages.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-              <div className="animate-soft-float inline-flex size-16 items-center justify-center rounded-2xl gradient-brand shadow-glow ring-1 ring-white/20">
-                <Bot className="size-8 text-white" />
-              </div>
-              <div className="space-y-1">
-                <h2 className="text-base font-bold text-foreground">
-                  Ask anything about your resume
-                </h2>
-                <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-                  Get interview practice prompts, prioritized skill-gap plans, and bullet-writing
-                  tips instantly in your browser.
-                </p>
-              </div>
-              <div className="mt-1 flex flex-wrap justify-center gap-2">
+            <div className="flex h-full flex-col items-center justify-center text-center">
+              <p className="font-display text-[26px] text-[#141413]">
+                Ask about your resume or next interview.
+              </p>
+              <p className="mt-1.5 max-w-md text-[13px] text-[#62605a]">
+                Pick a prompt below or write your own question. Replies are generated locally.
+              </p>
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((suggestion) => (
                   <button
                     key={suggestion}
                     type="button"
                     onClick={() => ask(suggestion)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3.5 py-2 text-xs font-medium text-foreground/90 transition-all hover:border-primary/45 hover:bg-primary/12"
+                    className="rounded-md border border-[#d8d4ca] bg-[#faf9f6] px-3.5 py-2 text-[12.5px] font-medium text-[#141413] transition-colors hover:border-[#0f6e56] hover:bg-[#eef7f4]"
                   >
-                    <Sparkles className="size-3 text-primary" />
                     {suggestion}
                   </button>
                 ))}
@@ -141,39 +119,32 @@ function ChatPage() {
             workspace.messages.map((message) => (
               <div
                 key={message.id}
-                className={`flex gap-3 ${message.role === "user" ? "justify-end" : ""}`}
+                className={`flex flex-col ${message.role === "user" ? "items-end" : "items-start"}`}
               >
-                {message.role === "assistant" ? (
-                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl gradient-brand text-white shadow-glow ring-1 ring-white/15">
-                    <Bot className="size-4" />
-                  </span>
-                ) : null}
+                <span className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[#8c897f]">
+                  {message.role === "user" ? "You" : "ResumeAI"}
+                </span>
                 <div
                   className={
                     message.role === "user"
-                      ? "max-w-[82%] rounded-2xl rounded-tr-sm gradient-brand px-4 py-2.5 text-sm leading-relaxed text-white shadow-soft"
-                      : "prose prose-sm prose-invert max-w-[82%] rounded-2xl rounded-tl-sm border border-white/[0.08] bg-white/[0.045] px-4 py-3 text-sm leading-relaxed"
+                      ? "max-w-[82%] rounded-lg bg-[#141413] px-4 py-2.5 text-[13.5px] leading-relaxed text-[#faf9f6]"
+                      : "prose prose-sm max-w-[85%] rounded-lg border border-[#e4e1d9] bg-[#faf9f6] px-4 py-3 text-[13.5px] leading-relaxed text-[#2d2c28]"
                   }
                 >
                   <ReactMarkdown>{message.content}</ReactMarkdown>
                 </div>
-                {message.role === "user" ? (
-                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-foreground/85">
-                    <User className="size-4" />
-                  </span>
-                ) : null}
               </div>
             ))
           )}
           {pending ? (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="size-3.5 animate-spin text-primary" /> Preparing guidance…
+            <div className="flex items-center gap-2 font-mono text-[11px] text-[#62605a]">
+              <Loader2 className="size-3.5 animate-spin text-[#0f6e56]" /> Thinking…
             </div>
           ) : null}
         </div>
 
-        {/* Persistent Prompt Chips + Input */}
-        <div className="border-t border-white/[0.08] bg-white/[0.02] p-3 sm:p-4">
+        {/* Prompt chips + composer */}
+        <div className="border-t border-[#e4e1d9] bg-[#fbfaf7] p-3 sm:p-4">
           {workspace.messages.length > 0 ? (
             <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5">
               {SUGGESTIONS.map((suggestion) => (
@@ -181,7 +152,7 @@ function ChatPage() {
                   key={suggestion}
                   type="button"
                   onClick={() => ask(suggestion)}
-                  className="shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                  className="shrink-0 rounded border border-[#ddd9cf] bg-white px-2.5 py-1 text-[11px] font-medium text-[#4b4943] transition-colors hover:border-[#0f6e56] hover:text-[#141413]"
                 >
                   {suggestion}
                 </button>
@@ -198,14 +169,14 @@ function ChatPage() {
             <Input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask about your resume, skill gaps, or interview prep…"
+              placeholder="Ask about bullet phrasing, skill gaps, or interview prep…"
               aria-label="Message"
-              className="h-11 rounded-xl border-white/12 bg-white/[0.04] placeholder:text-muted-foreground/60 focus-visible:border-primary/50"
+              className="h-10 rounded-md border-[#d8d4ca] bg-white text-[#141413] placeholder:text-[#8c897f] focus-visible:border-[#0f6e56]"
             />
             <Button
               type="submit"
               disabled={pending || !input.trim()}
-              className="h-11 w-11 shrink-0 rounded-xl gradient-brand border-0 text-white shadow-glow"
+              className="brand-button h-10 shrink-0 rounded-md border-0 px-4 text-[13px] font-medium"
               aria-label="Send message"
             >
               <Send className="size-4" />

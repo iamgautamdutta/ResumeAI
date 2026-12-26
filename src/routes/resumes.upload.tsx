@@ -1,16 +1,11 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
-  Briefcase,
   CheckCircle2,
-  FileText,
   FileUp,
   Loader2,
   ShieldCheck,
-  Sparkles,
-  Target,
   Trash2,
-  Wand2,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -33,19 +28,12 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/resumes/upload")({
   head: () => ({
     meta: [
-      { title: "Analyze a Resume — ResumeAI" },
+      { title: "Resume Analyzer — ResumeAI" },
       {
         name: "description",
         content:
-          "Analyze a PDF or DOCX resume without signing in. Your file stays in your browser.",
+          "Check a PDF or DOCX resume locally in your browser without creating an account.",
       },
-      { property: "og:title", content: "Analyze a Resume — ResumeAI" },
-      {
-        property: "og:description",
-        content: "Get an ATS score and skill-gap report without creating an account.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: UploadPage,
@@ -86,7 +74,7 @@ function UploadPage() {
 
   function runSampleDemo() {
     if (step) return;
-    setStep("Generating sample ATS report…");
+    setStep("Preparing sample report…");
     try {
       const { resume, analysis } = analyzeGuestResumeClient({
         filename: SAMPLE_RESUME_FILENAME,
@@ -96,7 +84,7 @@ function UploadPage() {
         jobDescription: SAMPLE_JOB_DESCRIPTION,
       });
       const saved = saveAnalysis(resume, analysis);
-      if (saved) toast.success("Sample analysis ready!");
+      if (saved) toast.success("Sample report generated locally.");
       navigate({ to: "/analysis/$id", params: { id: analysis.id } });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not run sample analysis.");
@@ -108,12 +96,12 @@ function UploadPage() {
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file) {
-      toast.error("Choose a resume file first, or try the sample resume.");
+      toast.error("Choose a resume file first, or load the sample report.");
       return;
     }
 
     try {
-      setStep("Extracting text privately in your browser…");
+      setStep("Extracting text in browser…");
       const { extractDocumentText } = await import("@/lib/resume-parser");
       const fileType = file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx";
       const text = await extractDocumentText(await file.arrayBuffer(), fileType);
@@ -128,7 +116,7 @@ function UploadPage() {
         );
       }
 
-      setStep("Scoring skills & ESCO role match…");
+      setStep("Scoring skills and role fit…");
       const { resume, analysis } = analyzeGuestResumeClient({
         filename: file.name,
         resumeText: text,
@@ -137,8 +125,8 @@ function UploadPage() {
         jobDescription: jobDescription.trim(),
       });
       const saved = saveAnalysis(resume, analysis);
-      if (saved) toast.success("Your analysis is ready.");
-      else toast.info("Your score is ready, but this browser could not save the history.");
+      if (saved) toast.success("Analysis complete.");
+      else toast.info("Report ready, though browser storage was unavailable.");
       navigate({ to: "/analysis/$id", params: { id: analysis.id } });
     } catch (error) {
       toast.error(
@@ -152,70 +140,41 @@ function UploadPage() {
   const isPdf = file?.name.toLowerCase().endsWith(".pdf");
 
   return (
-    <div className="mx-auto max-w-5xl space-y-7 animate-fade-up">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/[0.1] bg-gradient-to-br from-primary/15 via-card/85 to-accent/12 p-6 shadow-soft backdrop-blur-xl sm:p-8">
-        <div
-          className="pointer-events-none absolute -right-20 -top-20 size-64 rounded-full bg-primary/20 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-accent/15 blur-3xl"
-          aria-hidden="true"
-        />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300">
-              <ShieldCheck className="size-3.5" />
-              100% Private · Processed Locally in Your Browser
-            </div>
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
-              Analyze your resume.{" "}
-              <span className="text-gradient">Land more interviews.</span>
-            </h1>
-            <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
-              Upload a PDF or DOCX resume to get an instant occupation-aware ATS score,
-              skill-gap breakdown, and practical improvement advice — no sign-up needed.
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <FeaturePill icon={FileText} text="PDF & DOCX parsing" />
-              <FeaturePill icon={Target} text="ESCO skill matching" />
-              <FeaturePill icon={Sparkles} text="Instant ATS report" />
-            </div>
-          </div>
-
-          <div className="flex shrink-0 flex-col items-stretch gap-2.5 sm:flex-row lg:flex-col">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={runSampleDemo}
-              disabled={Boolean(step)}
-              className="gap-2 rounded-xl border-white/15 bg-white/[0.06] px-5 py-5 text-sm font-semibold backdrop-blur hover:border-primary/50 hover:bg-primary/15"
-            >
-              <Wand2 className="size-4 text-primary" />
-              Try sample resume
-              <ArrowRight className="size-3.5 opacity-70" />
-            </Button>
-            <p className="text-center text-[11px] text-muted-foreground">
-              One-click live demo report
-            </p>
-          </div>
+    <div className="space-y-7">
+      {/* Editorial Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#e4e1d9] pb-6">
+        <div>
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[#62605a]">
+            New check
+          </p>
+          <h1 className="font-display mt-1.5 text-[2.25rem] leading-none text-[#141413] sm:text-[2.6rem]">
+            Resume analyzer
+          </h1>
+          <p className="mt-2 max-w-xl text-[14px] text-[#5c5a54]">
+            Upload a PDF or DOCX resume and optionally paste the job description for targeted skill
+            matching.
+          </p>
         </div>
-      </section>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={runSampleDemo}
+          disabled={Boolean(step)}
+          className="h-9 rounded-md border-[#d8d4ca] bg-white px-4 text-[13px] font-medium text-[#141413] hover:bg-[#f1efe9]"
+        >
+          Load sample report
+        </Button>
+      </div>
 
-      {/* Main 2-column Analyzer Form */}
-      <form onSubmit={onSubmit} className="space-y-5">
-        <div className="grid gap-5 lg:grid-cols-12">
-          {/* Left: Dropzone */}
-          <div className="glass-card flex flex-col rounded-2xl p-5 sm:p-6 lg:col-span-5">
+      {/* Form */}
+      <form onSubmit={onSubmit} className="space-y-6">
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* File Dropzone */}
+          <div className="paper-card flex flex-col rounded-lg p-5 sm:p-6 lg:col-span-5">
             <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary/15 text-primary ring-1 ring-primary/25">
-                  <FileUp className="size-4" />
-                </span>
-                <h2 className="text-sm font-semibold">1. Upload resume</h2>
-              </div>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="text-[14px] font-semibold text-[#141413]">1. Resume file</h2>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#62605a]">
                 Required
               </span>
             </div>
@@ -239,26 +198,23 @@ function UploadPage() {
                 pick(event.dataTransfer.files?.[0]);
               }}
               className={cn(
-                "group relative flex min-h-[260px] flex-1 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-6 text-center transition-all duration-200",
+                "flex min-h-[256px] flex-1 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed p-6 text-center transition-colors",
                 dragging
-                  ? "scale-[1.01] border-primary bg-primary/12 shadow-glow"
+                  ? "border-[#0f6e56] bg-[#eef7f4]"
                   : file
-                    ? "border-emerald-400/40 bg-emerald-500/[0.05] hover:border-emerald-400/60"
-                    : "border-white/15 bg-white/[0.02] hover:border-primary/50 hover:bg-primary/[0.05]",
+                    ? "border-[#0f6e56]/50 bg-[#f4faf8]"
+                    : "border-[#cbc7bc] bg-[#faf9f6] hover:border-[#8c897f] hover:bg-[#f4f2ec]",
               )}
             >
               {file ? (
                 <div className="flex w-full flex-col items-center gap-3">
-                  <div className="flex size-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30">
-                    <CheckCircle2 className="size-7" />
-                  </div>
+                  <CheckCircle2 className="size-8 text-[#0f6e56]" />
                   <div className="max-w-full space-y-1">
-                    <p className="break-all text-sm font-semibold text-foreground">{file.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-foreground/90">
-                        {isPdf ? "PDF" : "DOCX"}
-                      </span>{" "}
-                      · {formatBytes(file.size)} · Ready to analyze
+                    <p className="break-all text-[14px] font-semibold text-[#141413]">
+                      {file.name}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#62605a]">
+                      {isPdf ? "PDF" : "DOCX"} · {formatBytes(file.size)}
                     </p>
                   </div>
                   <div className="mt-1 flex items-center gap-2">
@@ -266,19 +222,19 @@ function UploadPage() {
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="h-8 rounded-lg border-white/15 bg-white/[0.05] text-xs"
+                      className="h-8 rounded-md border-[#d8d4ca] bg-white text-xs text-[#141413]"
                       onClick={(event) => {
                         event.stopPropagation();
                         inputRef.current?.click();
                       }}
                     >
-                      Replace file
+                      Replace
                     </Button>
                     <Button
                       type="button"
                       size="sm"
                       variant="ghost"
-                      className="h-8 rounded-lg text-xs text-muted-foreground hover:text-destructive"
+                      className="h-8 rounded-md text-xs text-[#62605a] hover:text-[#b42318]"
                       onClick={(event) => {
                         event.stopPropagation();
                         setFile(null);
@@ -291,25 +247,18 @@ function UploadPage() {
                 </div>
               ) : (
                 <>
-                  <div className="animate-soft-float flex size-14 items-center justify-center rounded-2xl gradient-brand text-white shadow-glow ring-1 ring-white/20">
-                    <FileUp className="size-6" />
+                  <div className="flex size-11 items-center justify-center rounded-md border border-[#e0ddd4] bg-white text-[#141413]">
+                    <FileUp className="size-5" />
                   </div>
-                  <p className="mt-4 text-sm font-semibold text-foreground">
+                  <p className="mt-4 text-[14px] font-medium text-[#141413]">
                     Drop your resume here
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    or <span className="font-semibold text-primary underline-offset-4 group-hover:underline">browse files</span> from your device
+                  <p className="mt-1 text-[12px] text-[#62605a]">
+                    or <span className="font-medium text-[#0f6e56] underline underline-offset-2">choose a file</span>
                   </p>
-                  <div className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground">
-                    <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-medium">
-                      PDF
-                    </span>
-                    <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-medium">
-                      DOCX
-                    </span>
-                    <span>·</span>
-                    <span>Max 10 MB</span>
-                  </div>
+                  <p className="mt-4 font-mono text-[11px] text-[#7a7770]">
+                    PDF or DOCX · up to 10 MB
+                  </p>
                 </>
               )}
               <input
@@ -322,44 +271,39 @@ function UploadPage() {
             </div>
           </div>
 
-          {/* Right: Target Role */}
-          <div className="glass-card flex flex-col rounded-2xl p-5 sm:p-6 lg:col-span-7">
+          {/* Target Role */}
+          <div className="paper-card flex flex-col rounded-lg p-5 sm:p-6 lg:col-span-7">
             <div className="mb-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex size-7 items-center justify-center rounded-lg bg-accent/15 text-accent ring-1 ring-accent/25">
-                  <Briefcase className="size-4" />
-                </span>
-                <h2 className="text-sm font-semibold">2. Target role details</h2>
-              </div>
-              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                Optional · Recommended
+              <h2 className="text-[14px] font-semibold text-[#141413]">2. Target job details</h2>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-[#62605a]">
+                Optional
               </span>
             </div>
 
             <div className="flex flex-1 flex-col gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="jobTitle" className="text-xs font-medium text-foreground/90">
-                    Target job title
+                  <Label htmlFor="jobTitle" className="text-[12px] font-medium text-[#373632]">
+                    Job title
                   </Label>
                   <Input
                     id="jobTitle"
                     value={jobTitle}
                     onChange={(event) => setJobTitle(event.target.value)}
-                    placeholder="e.g. Data Scientist, Frontend Engineer"
-                    className="h-10 rounded-xl border-white/10 bg-white/[0.03] placeholder:text-muted-foreground/60 focus-visible:border-primary/50"
+                    placeholder="e.g. Data Scientist"
+                    className="h-10 rounded-md border-[#dad6cc] bg-[#fbfaf7] text-[#141413] placeholder:text-[#8c897f] focus-visible:border-[#0f6e56]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="company" className="text-xs font-medium text-foreground/90">
+                  <Label htmlFor="company" className="text-[12px] font-medium text-[#373632]">
                     Company
                   </Label>
                   <Input
                     id="company"
                     value={company}
                     onChange={(event) => setCompany(event.target.value)}
-                    placeholder="e.g. Google, Stripe"
-                    className="h-10 rounded-xl border-white/10 bg-white/[0.03] placeholder:text-muted-foreground/60 focus-visible:border-primary/50"
+                    placeholder="e.g. Stripe"
+                    className="h-10 rounded-md border-[#dad6cc] bg-[#fbfaf7] text-[#141413] placeholder:text-[#8c897f] focus-visible:border-[#0f6e56]"
                   />
                 </div>
               </div>
@@ -368,11 +312,11 @@ function UploadPage() {
                 <div className="flex items-center justify-between">
                   <Label
                     htmlFor="jobDescription"
-                    className="text-xs font-medium text-foreground/90"
+                    className="text-[12px] font-medium text-[#373632]"
                   >
                     Job description
                   </Label>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">
+                  <span className="font-mono text-[11px] tabular-nums text-[#7a7770]">
                     {jobDescription.length.toLocaleString()} chars
                   </span>
                 </div>
@@ -381,25 +325,25 @@ function UploadPage() {
                   rows={8}
                   value={jobDescription}
                   onChange={(event) => setJobDescription(event.target.value)}
-                  placeholder="Paste the job posting to unlock targeted keyword matching, missing skill detection, and role-specific recommendations…"
-                  className="min-h-[168px] flex-1 resize-none rounded-xl border-white/10 bg-white/[0.03] leading-relaxed placeholder:text-muted-foreground/60 focus-visible:border-primary/50"
+                  placeholder="Paste the job posting to check keyword overlap and missing role skills…"
+                  className="min-h-[168px] flex-1 resize-none rounded-md border-[#dad6cc] bg-[#fbfaf7] leading-relaxed text-[#141413] placeholder:text-[#8c897f] focus-visible:border-[#0f6e56]"
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Submit Bar */}
-        <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="size-3.5 text-emerald-400" />
-            Original files never leave your device. History stays in this browser.
+        {/* Footer action bar */}
+        <div className="flex flex-col items-start justify-between gap-4 border-t border-[#e4e1d9] pt-5 sm:flex-row sm:items-center">
+          <p className="flex items-center gap-2 text-[12px] text-[#62605a]">
+            <ShieldCheck className="size-4 text-[#0f6e56]" />
+            Parsed locally with PDF.js &amp; JSZip. Nothing is uploaded.
           </p>
           <Button
             type="submit"
             size="lg"
             disabled={Boolean(step)}
-            className="w-full gap-2 rounded-xl gradient-brand border-0 px-8 text-sm font-semibold text-white shadow-glow transition-all duration-200 hover:scale-[1.015] hover:opacity-95 sm:w-auto"
+            className="brand-button h-11 w-full gap-2 rounded-md border-0 px-7 text-[14px] font-medium sm:w-auto"
           >
             {step ? (
               <>
@@ -408,58 +352,13 @@ function UploadPage() {
               </>
             ) : (
               <>
-                <Sparkles className="size-4" />
-                Analyze resume
+                Run review
                 <ArrowRight className="size-4" />
               </>
             )}
           </Button>
         </div>
       </form>
-
-      {/* 3-Step Visual Explainer */}
-      <section className="grid gap-3 pt-1 sm:grid-cols-3">
-        <StepCard
-          number="01"
-          title="Parse locally"
-          desc="PDF and DOCX text is extracted inside your browser — nothing is uploaded."
-        />
-        <StepCard
-          number="02"
-          title="Score against ESCO"
-          desc="Matches normalized skills, role profile fit, structure, and measurable impact."
-        />
-        <StepCard
-          number="03"
-          title="Improve & prepare"
-          desc="Review priority skill gaps and ask the career assistant tailored questions."
-        />
-      </section>
-    </div>
-  );
-}
-
-function FeaturePill({
-  icon: Icon,
-  text,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  text: string;
-}) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-foreground/85">
-      <Icon className="size-3 text-primary" />
-      {text}
-    </span>
-  );
-}
-
-function StepCard({ number, title, desc }: { number: string; title: string; desc: string }) {
-  return (
-    <div className="glass-card glass-card-hover rounded-2xl p-4">
-      <span className="text-xs font-extrabold tracking-widest text-gradient">{number}</span>
-      <h3 className="mt-1.5 text-sm font-semibold text-foreground">{title}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{desc}</p>
     </div>
   );
 }
