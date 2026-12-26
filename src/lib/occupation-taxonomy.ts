@@ -5,6 +5,29 @@ import { extractSkills, SKILL_DICTIONARY } from "./skills-taxonomy";
 
 const MAX_ALIAS_WORDS = 12;
 const AMBIGUOUS_LEGACY_SKILLS = new Set(["c", "r", "go"]);
+const FINANCIAL_CONTEXT_SIGNAL = /\b(stocks?|bonds?|equit(?:y|ies)|trading|portfolio|brokerage?|finra|mutual funds?|derivatives?|wealth management|asset management|capital markets?|investment bank)\b/i;
+const FINANCIAL_ONLY_TERMS = new Set(["securities", "security markets", "capital markets", "equity", "equities"]);
+const NOISE_OCCUPATION_PHRASES = new Set([
+  "think creatively",
+  "adapt to change",
+  "work in teams",
+  "work independently",
+  "show initiative",
+  "meet deadlines",
+  "manage time",
+  "manage stress",
+  "pay attention to detail",
+  "listen actively",
+  "use body language",
+  "act reliably",
+  "think analytically",
+  "solve problems",
+  "design principles",
+  "provide technical documentation",
+  "use precise language",
+  "communicate clearly",
+  "apply numeracy",
+]);
 const SENIORITY_WORDS = new Set([
   "associate",
   "entry",
@@ -153,6 +176,9 @@ function scanTaxonomyMentions(text: string): Map<number, SkillMention> {
           matchedAt.add(matchId);
           const skill = taxonomySkill(skillIndex);
           if (!skill) continue;
+          const normName = normalizePhrase(skill.name);
+          if (NOISE_OCCUPATION_PHRASES.has(normName)) continue;
+          if (FINANCIAL_ONLY_TERMS.has(normName) && !FINANCIAL_CONTEXT_SIGNAL.test(text)) continue;
           const current = mentions.get(skillIndex);
           mentions.set(skillIndex, {
             key: skillKey(skill),
@@ -321,11 +347,17 @@ export function occupationSkillProfile(
   return {
     essential: row.essential.flatMap((id) => {
       const skill = taxonomySkill(id);
-      return skill ? [skill] : [];
+      if (!skill) return [];
+      const normName = normalizePhrase(skill.name);
+      if (NOISE_OCCUPATION_PHRASES.has(normName)) return [];
+      if (skill.category === "Soft Skills") return [];
+      return [skill];
     }),
     optional: row.optional.flatMap((id) => {
       const skill = taxonomySkill(id);
-      return skill ? [skill] : [];
+      if (!skill) return [];
+      if (NOISE_OCCUPATION_PHRASES.has(normalizePhrase(skill.name))) return [];
+      return [skill];
     }),
   };
 }

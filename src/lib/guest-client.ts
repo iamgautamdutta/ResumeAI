@@ -1,5 +1,3 @@
-import { analyzeResume } from "./scoring.server";
-import { parseResume } from "./resume-parser";
 import { fallbackCareerReply } from "./guest-chat";
 import {
   guestAnalysisInputSchema,
@@ -10,11 +8,20 @@ import {
   type GuestResumeRecord,
 } from "./guest-types";
 
-export function analyzeGuestResumeClient(rawInput: GuestAnalysisInput): {
+/**
+ * Lazy-load the ESCO taxonomy, scoring engine, and resume parser on demand
+ * so the landing page and dashboard stay fast and lightweight.
+ */
+export async function analyzeGuestResumeClient(rawInput: GuestAnalysisInput): Promise<{
   resume: GuestResumeRecord;
   analysis: GuestAnalysisRecord;
-} {
+}> {
   const input = guestAnalysisInputSchema.parse(rawInput);
+  const [{ analyzeResume }, { parseResume }] = await Promise.all([
+    import("./scoring.server"),
+    import("./resume-parser"),
+  ]);
+
   const parsed = parseResume(input.resumeText);
   const title = input.jobTitle?.trim() || "Untitled role";
   const company = input.company?.trim() || null;

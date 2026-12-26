@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import {
   ArrowRight,
   CheckCircle2,
+  ClipboardPaste,
   FileUp,
   Loader2,
   ShieldCheck,
@@ -52,7 +53,9 @@ function UploadPage() {
   const navigate = useNavigate();
   const { saveAnalysis } = useGuestWorkspace();
   const inputRef = useRef<HTMLInputElement>(null);
+  const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<File | null>(null);
+  const [pastedText, setPastedText] = useState("");
   const [dragging, setDragging] = useState(false);
   const [jobTitle, setJobTitle] = useState("");
   const [company, setCompany] = useState("");
@@ -72,11 +75,11 @@ function UploadPage() {
     setFile(candidate);
   }
 
-  function runSampleDemo() {
+  async function runSampleDemo() {
     if (step) return;
     setStep("Preparing sample report…");
     try {
-      const { resume, analysis } = analyzeGuestResumeClient({
+      const { resume, analysis } = await analyzeGuestResumeClient({
         filename: SAMPLE_RESUME_FILENAME,
         resumeText: SAMPLE_RESUME_TEXT,
         jobTitle: SAMPLE_JOB_TITLE,
@@ -95,19 +98,32 @@ function UploadPage() {
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file) {
-      toast.error("Choose a resume file first, or load the sample report.");
-      return;
-    }
-
     try {
-      setStep("Extracting text in browser…");
-      const { extractDocumentText } = await import("@/lib/resume-parser");
-      const fileType = file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx";
-      const text = await extractDocumentText(await file.arrayBuffer(), fileType);
+      let text = "";
+      let filename = "Pasted_Resume.txt";
+
+      if (mode === "file") {
+        if (!file) {
+          toast.error("Choose a resume file first, or switch to Paste text.");
+          return;
+        }
+        filename = file.name;
+        setStep("Extracting text in browser…");
+        const { extractDocumentText } = await import("@/lib/resume-parser");
+        const fileType = file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "docx";
+        text = await extractDocumentText(await file.arrayBuffer(), fileType);
+      } else {
+        text = pastedText.trim();
+        if (text.replace(/\s/g, "").length < 80) {
+          toast.error("Paste at least 80 characters of resume text.");
+          return;
+        }
+        filename = jobTitle.trim() ? `${jobTitle.trim().replace(/\s+/g, "_")}_draft.txt` : "Pasted_Resume.txt";
+      }
+
       if (text.replace(/\s/g, "").length < 80) {
         throw new Error(
-          "We couldn't extract enough readable text. Try a text-based PDF or DOCX.",
+          "We couldn't extract enough readable text. Try a text-based PDF, DOCX, or paste the text directly.",
         );
       }
       if (text.length > MAX_TEXT_CHARS) {
@@ -117,8 +133,8 @@ function UploadPage() {
       }
 
       setStep("Scoring skills and role fit…");
-      const { resume, analysis } = analyzeGuestResumeClient({
-        filename: file.name,
+      const { resume, analysis } = await analyzeGuestResumeClient({
+        filename,
         resumeText: text,
         jobTitle: jobTitle.trim(),
         company: company.trim(),
@@ -151,8 +167,8 @@ function UploadPage() {
             Resume analyzer
           </h1>
           <p className="mt-2 max-w-xl text-[14px] text-[#5c5a54]">
-            Upload a PDF or DOCX resume and optionally paste the job description for targeted skill
-            matching.
+            Upload a PDF/DOCX resume or paste text directly for quick iteration against a target
+            job description.
           </p>
         </div>
         <Button
@@ -170,105 +186,149 @@ function UploadPage() {
       {/* Form */}
       <form onSubmit={onSubmit} className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-12">
-          {/* File Dropzone */}
+          {/* Resume Input Card (File / Paste tabs) */}
           <div className="paper-card flex flex-col rounded-lg p-5 sm:p-6 lg:col-span-5">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[14px] font-semibold text-[#141413]">1. Resume file</h2>
-              <span className="font-mono text-[10px] uppercase tracking-wider text-[#62605a]">
-                Required
-              </span>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 className="text-[14px] font-semibold text-[#141413]">1. Resume</h2>
+              <div className="inline-flex rounded-md border border-[#e0ddd4] bg-[#f3f1eb] p-0.5 text-[11px] font-medium">
+                <button
+                  type="button"
+                  onClick={() => setMode("file")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded px-2.5 py-1 transition-colors",
+                    mode === "file"
+                      ? "bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.06)]"
+                      : "text-[#62605a] hover:text-[#141413]",
+                  )}
+                >
+                  <FileUp className="size-3" />
+                  File
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("paste")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded px-2.5 py-1 transition-colors",
+                    mode === "paste"
+                      ? "bg-white text-[#141413] shadow-[0_1px_2px_rgba(20,20,19,0.06)]"
+                      : "text-[#62605a] hover:text-[#141413]",
+                  )}
+                >
+                  <ClipboardPaste className="size-3" />
+                  Paste text
+                </button>
+              </div>
             </div>
 
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label="Choose a PDF or DOCX resume"
-              onClick={() => inputRef.current?.click()}
-              onKeyDown={(event) =>
-                (event.key === "Enter" || event.key === " ") && inputRef.current?.click()
-              }
-              onDragOver={(event) => {
-                event.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(event) => {
-                event.preventDefault();
-                setDragging(false);
-                pick(event.dataTransfer.files?.[0]);
-              }}
-              className={cn(
-                "flex min-h-[256px] flex-1 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed p-6 text-center transition-colors",
-                dragging
-                  ? "border-[#0f6e56] bg-[#eef7f4]"
-                  : file
-                    ? "border-[#0f6e56]/50 bg-[#f4faf8]"
-                    : "border-[#cbc7bc] bg-[#faf9f6] hover:border-[#8c897f] hover:bg-[#f4f2ec]",
-              )}
-            >
-              {file ? (
-                <div className="flex w-full flex-col items-center gap-3">
-                  <CheckCircle2 className="size-8 text-[#0f6e56]" />
-                  <div className="max-w-full space-y-1">
-                    <p className="break-all text-[14px] font-semibold text-[#141413]">
-                      {file.name}
-                    </p>
-                    <p className="font-mono text-[11px] text-[#62605a]">
-                      {isPdf ? "PDF" : "DOCX"} · {formatBytes(file.size)}
-                    </p>
+            {mode === "file" ? (
+              <div
+                role="button"
+                tabIndex={0}
+                aria-label="Choose a PDF or DOCX resume"
+                onClick={() => inputRef.current?.click()}
+                onKeyDown={(event) =>
+                  (event.key === "Enter" || event.key === " ") && inputRef.current?.click()
+                }
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setDragging(false);
+                  pick(event.dataTransfer.files?.[0]);
+                }}
+                className={cn(
+                  "flex min-h-[256px] flex-1 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed p-6 text-center transition-colors",
+                  dragging
+                    ? "border-[#0f6e56] bg-[#eef7f4]"
+                    : file
+                      ? "border-[#0f6e56]/50 bg-[#f4faf8]"
+                      : "border-[#cbc7bc] bg-[#faf9f6] hover:border-[#8c897f] hover:bg-[#f4f2ec]",
+                )}
+              >
+                {file ? (
+                  <div className="flex w-full flex-col items-center gap-3">
+                    <CheckCircle2 className="size-8 text-[#0f6e56]" />
+                    <div className="max-w-full space-y-1">
+                      <p className="break-all text-[14px] font-semibold text-[#141413]">
+                        {file.name}
+                      </p>
+                      <p className="font-mono text-[11px] text-[#62605a]">
+                        {isPdf ? "PDF" : "DOCX"} · {formatBytes(file.size)}
+                      </p>
+                    </div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-8 rounded-md border-[#d8d4ca] bg-white text-xs text-[#141413]"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          inputRef.current?.click();
+                        }}
+                      >
+                        Replace
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 rounded-md text-xs text-[#62605a] hover:text-[#b42318]"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setFile(null);
+                        }}
+                      >
+                        <Trash2 className="size-3.5" />
+                        Remove
+                      </Button>
+                    </div>
                   </div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8 rounded-md border-[#d8d4ca] bg-white text-xs text-[#141413]"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        inputRef.current?.click();
-                      }}
-                    >
-                      Replace
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      className="h-8 rounded-md text-xs text-[#62605a] hover:text-[#b42318]"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setFile(null);
-                      }}
-                    >
-                      <Trash2 className="size-3.5" />
-                      Remove
-                    </Button>
-                  </div>
+                ) : (
+                  <>
+                    <div className="flex size-11 items-center justify-center rounded-md border border-[#e0ddd4] bg-white text-[#141413]">
+                      <FileUp className="size-5" />
+                    </div>
+                    <p className="mt-4 text-[14px] font-medium text-[#141413]">
+                      Drop your resume here
+                    </p>
+                    <p className="mt-1 text-[12px] text-[#62605a]">
+                      or{" "}
+                      <span className="font-medium text-[#0f6e56] underline underline-offset-2">
+                        choose a file
+                      </span>
+                    </p>
+                    <p className="mt-4 font-mono text-[11px] text-[#7a7770]">
+                      PDF or DOCX · up to 10 MB
+                    </p>
+                  </>
+                )}
+                <input
+                  ref={inputRef}
+                  type="file"
+                  accept=".pdf,.docx"
+                  className="hidden"
+                  onChange={(event) => pick(event.target.files?.[0])}
+                />
+              </div>
+            ) : (
+              <div className="flex flex-1 flex-col space-y-1.5">
+                <Textarea
+                  value={pastedText}
+                  onChange={(event) => setPastedText(event.target.value)}
+                  placeholder="Paste your resume text here to test edits quickly without re-exporting a PDF…"
+                  aria-label="Paste resume text"
+                  className="min-h-[234px] flex-1 resize-none rounded-md border-[#dad6cc] bg-[#fbfaf7] font-mono text-[12px] leading-relaxed text-[#141413] placeholder:font-sans placeholder:text-[#8c897f] focus-visible:border-[#0f6e56]"
+                />
+                <div className="flex items-center justify-between font-mono text-[11px] text-[#7a7770]">
+                  <span>Min 80 chars</span>
+                  <span className="tabular-nums">{pastedText.length.toLocaleString()} chars</span>
                 </div>
-              ) : (
-                <>
-                  <div className="flex size-11 items-center justify-center rounded-md border border-[#e0ddd4] bg-white text-[#141413]">
-                    <FileUp className="size-5" />
-                  </div>
-                  <p className="mt-4 text-[14px] font-medium text-[#141413]">
-                    Drop your resume here
-                  </p>
-                  <p className="mt-1 text-[12px] text-[#62605a]">
-                    or <span className="font-medium text-[#0f6e56] underline underline-offset-2">choose a file</span>
-                  </p>
-                  <p className="mt-4 font-mono text-[11px] text-[#7a7770]">
-                    PDF or DOCX · up to 10 MB
-                  </p>
-                </>
-              )}
-              <input
-                ref={inputRef}
-                type="file"
-                accept=".pdf,.docx"
-                className="hidden"
-                onChange={(event) => pick(event.target.files?.[0])}
-              />
-            </div>
+              </div>
+            )}
           </div>
 
           {/* Target Role */}

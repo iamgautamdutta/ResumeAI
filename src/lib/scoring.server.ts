@@ -86,14 +86,18 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
     }
   >();
   for (const mention of jobSkillMentions) {
+    const isTechnical = mention.skill.category !== "Soft Skills";
     expectedSkills.set(mention.key, {
       skill: mention.skill,
       source: "job-description",
       requirement: mention.required ? "required" : "mentioned",
-      weight: mention.required ? 2.4 : 1.6,
+      weight: mention.required ? (isTechnical ? 3.2 : 1.2) : (isTechnical ? 2.2 : 0.8),
       occurrences: mention.occurrences,
     });
   }
+  const hasExplicitJobTechSkills = jobSkillMentions.some(
+    (m) => m.skill.category !== "Soft Skills",
+  );
   for (const skill of occupationProfile.essential) {
     const key = getSkillKey(skill);
     if (!expectedSkills.has(key)) {
@@ -101,7 +105,7 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
         skill,
         source: "occupation-profile",
         requirement: "essential",
-        weight: 0.8,
+        weight: hasExplicitJobTechSkills ? 0.25 : 0.9,
         occurrences: 0,
       });
     }
@@ -113,7 +117,7 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
         skill,
         source: "occupation-profile",
         requirement: "optional",
-        weight: 0.2,
+        weight: 0.1,
         occurrences: 0,
       });
     }
@@ -255,19 +259,25 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
   );
 
   // --- Skill gap ------------------------------------------------------------
+  const isCoreTechCategory = (cat: Skill["category"]) =>
+    cat !== "Soft Skills" && cat !== "Knowledge" && cat !== "Professional Skills";
+
   const skillGap: SkillGapItem[] = missingTargets
+    .filter(([, target]) => target.skill.category !== "Soft Skills")
     .map(([, target]) => {
       const { skill, source, requirement, occurrences } = target;
       const priority: SkillGapItem["priority"] =
-        requirement === "required" || occurrences >= 2
+        source === "job-description" && (requirement === "required" || occurrences >= 2)
           ? "High"
-          : "Medium";
+          : source === "job-description"
+            ? "Medium"
+            : "Low";
       const why =
         source === "job-description"
           ? requirement === "required"
             ? `${skill.name} is marked as required in the job description but was not detected in your resume.`
             : `${skill.name} is listed in the job description but was not detected in your resume.`
-          : `${skill.name} is an essential skill in the ESCO ${occupation?.name ?? "occupation"} profile, but was not detected in your resume.`;
+          : `${skill.name} is common for ${occupation?.name ?? "this role"} profiles (ESCO taxonomy) and wasn't detected in your resume.`;
       return {
         skill: skill.name,
         category: skill.category,
@@ -279,9 +289,13 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
       };
     })
     .sort((a, b) => {
+      if (a.source !== b.source) return a.source === "job-description" ? -1 : 1;
+      const techDiff = Number(isCoreTechCategory(b.category)) - Number(isCoreTechCategory(a.category));
+      if (techDiff !== 0) return techDiff;
       const order = { High: 0, Medium: 1, Low: 2 } as const;
       return order[a.priority] - order[b.priority];
-    });
+    })
+    .slice(0, 12);
 
   // --- Qualitative ----------------------------------------------------------
   const strengths: string[] = [];
@@ -428,11 +442,15 @@ export function analyzeResume({ parsed, resumeText, job }: Input): {
 }
 
 function rewriteWeak(original: string): string {
-  let text = original.trim();
+  let text = original.trim().replace(/^[-•*]\s*/, "");
   for (const phrase of WEAK_PHRASES) {
-    const re = new RegExp(`^${phrase}\\s*`, "i");
-    if (re.test(text)) text = text.replace(re, "");
+    const re = new RegExp(`^${phrase}\\s+`, "i");
+    if (re.test(text)) {
+      text = text.replace(re, "");
+      break;
+    }
   }
-  text = text.charAt(0).toUpperCase() + text.slice(1);
-  return `Developed ${text.charAt(0).toLowerCase()}${text.slice(1)} — [Add measurable impact if available].`;
+  const clean = text.replace(/\.+$/, "");
+  const lower = clean.charAt(0).toLowerCase() + clean.slice(1);
+  return `Led ${lower}, improving [key metric] by [X%].`;
 }

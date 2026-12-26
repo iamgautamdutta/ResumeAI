@@ -1,4 +1,9 @@
-import type { GuestAnalysisRecord, GuestChatMessage, GuestResumeRecord, GuestWorkspace } from "./guest-types";
+import type {
+  GuestAnalysisRecord,
+  GuestChatMessage,
+  GuestResumeRecord,
+  GuestWorkspace,
+} from "./guest-types";
 
 const STORAGE_KEY = "resumeai.guest-workspace.v1";
 
@@ -13,12 +18,12 @@ export function readGuestWorkspace(): GuestWorkspace {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyGuestWorkspace();
     const value: unknown = JSON.parse(raw);
-    if (!isRecord(value) || value.version !== 1) return emptyGuestWorkspace();
+    if (!isRecord(value) || value["version"] !== 1) return emptyGuestWorkspace();
     return {
       version: 1,
-      resumes: Array.isArray(value.resumes) ? value.resumes.filter(isGuestResume) : [],
-      analyses: Array.isArray(value.analyses) ? value.analyses.filter(isGuestAnalysis) : [],
-      messages: Array.isArray(value.messages) ? value.messages.filter(isGuestMessage) : [],
+      resumes: Array.isArray(value["resumes"]) ? value["resumes"].filter(isGuestResume) : [],
+      analyses: Array.isArray(value["analyses"]) ? value["analyses"].filter(isGuestAnalysis) : [],
+      messages: Array.isArray(value["messages"]) ? value["messages"].filter(isGuestMessage) : [],
     };
   } catch {
     return emptyGuestWorkspace();
@@ -26,12 +31,16 @@ export function readGuestWorkspace(): GuestWorkspace {
 }
 
 export function writeGuestWorkspace(workspace: GuestWorkspace): void {
-  if (typeof window === "undefined") throw new Error("Guest history can only be saved in this browser.");
+  if (typeof window === "undefined") {
+    throw new Error("Guest history can only be saved in this browser.");
+  }
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
 }
 
 export function removeGuestWorkspace(): void {
-  if (typeof window === "undefined") throw new Error("Guest history can only be cleared in this browser.");
+  if (typeof window === "undefined") {
+    throw new Error("Guest history can only be cleared in this browser.");
+  }
   window.localStorage.removeItem(STORAGE_KEY);
 }
 
@@ -54,11 +63,21 @@ export function addGuestMessage(
   return { ...workspace, messages: [...workspace.messages, message] };
 }
 
-export function findGuestAnalysis(workspace: GuestWorkspace, id: string): GuestAnalysisRecord | null {
+export function clearGuestMessages(workspace: GuestWorkspace): GuestWorkspace {
+  return { ...workspace, messages: [] };
+}
+
+export function findGuestAnalysis(
+  workspace: GuestWorkspace,
+  id: string,
+): GuestAnalysisRecord | null {
   return workspace.analyses.find((analysis) => analysis.id === id) ?? null;
 }
 
-export function findGuestResume(workspace: GuestWorkspace, id: string): GuestResumeRecord | null {
+export function findGuestResume(
+  workspace: GuestWorkspace,
+  id: string,
+): GuestResumeRecord | null {
   return workspace.resumes.find((resume) => resume.id === id) ?? null;
 }
 
@@ -69,33 +88,33 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function isGuestResume(value: unknown): value is GuestResumeRecord {
   return (
     isRecord(value) &&
-    typeof value.id === "string" &&
-    typeof value.filename === "string" &&
-    typeof value.createdAt === "string" &&
-    typeof value.text === "string" &&
-    isRecord(value.parsed)
+    typeof value["id"] === "string" &&
+    typeof value["filename"] === "string" &&
+    typeof value["createdAt"] === "string" &&
+    typeof value["text"] === "string" &&
+    isRecord(value["parsed"])
   );
 }
 
 function isGuestAnalysis(value: unknown): value is GuestAnalysisRecord {
   return (
     isRecord(value) &&
-    typeof value.id === "string" &&
-    typeof value.resumeId === "string" &&
-    typeof value.filename === "string" &&
-    typeof value.createdAt === "string" &&
-    isRecord(value.scores) &&
-    isRecord(value.result)
+    typeof value["id"] === "string" &&
+    typeof value["resumeId"] === "string" &&
+    typeof value["filename"] === "string" &&
+    typeof value["createdAt"] === "string" &&
+    isRecord(value["scores"]) &&
+    isRecord(value["result"])
   );
 }
 
 function isGuestMessage(value: unknown): value is GuestChatMessage {
   return (
     isRecord(value) &&
-    typeof value.id === "string" &&
-    (value.role === "user" || value.role === "assistant") &&
-    typeof value.content === "string" &&
-    typeof value.createdAt === "string" &&
-    typeof value.aiAvailable === "boolean"
+    typeof value["id"] === "string" &&
+    (value["role"] === "user" || value["role"] === "assistant") &&
+    typeof value["content"] === "string" &&
+    typeof value["createdAt"] === "string" &&
+    typeof value["aiAvailable"] === "boolean"
   );
 }

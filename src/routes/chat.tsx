@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Loader2, Send } from "lucide-react";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { ArrowUpRight, Loader2, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,7 @@ const SUGGESTIONS = [
 ];
 
 function ChatPage() {
-  const { workspace, ready, addMessage } = useGuestWorkspace();
+  const { workspace, ready, addMessage, clearMessages } = useGuestWorkspace();
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -69,6 +70,10 @@ function ChatPage() {
     }
   }
 
+  function onClear() {
+    if (clearMessages()) toast.success("Chat cleared.");
+  }
+
   if (!ready) return null;
 
   return (
@@ -86,9 +91,35 @@ function ChatPage() {
             Guidance grounded in your latest extracted skills and gaps — without contact details.
           </p>
         </div>
-        <span className="rounded border border-[#e0ddd4] bg-white px-2.5 py-1 font-mono text-[11px] text-[#5c5a54]">
-          {latestResume ? `Linked: ${latestResume.filename}` : "No resume linked yet"}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {latestAnalysis ? (
+            <Link
+              to="/analysis/$id"
+              params={{ id: latestAnalysis.id }}
+              className="inline-flex items-center gap-1.5 rounded border border-[#d8d4ca] bg-white px-2.5 py-1 font-mono text-[11px] text-[#373632] transition-colors hover:border-[#0f6e56] hover:text-[#141413]"
+            >
+              <span className="max-w-[180px] truncate">{latestAnalysis.filename}</span>
+              <span className="font-semibold text-[#0f6e56]">{latestAnalysis.scores.ats}/100</span>
+              <ArrowUpRight className="size-3" />
+            </Link>
+          ) : (
+            <span className="rounded border border-[#e0ddd4] bg-white px-2.5 py-1 font-mono text-[11px] text-[#62605a]">
+              No resume linked yet
+            </span>
+          )}
+          {workspace.messages.length > 0 ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onClear}
+              className="h-7 gap-1 rounded border-[#d8d4ca] bg-white px-2.5 text-[11px] text-[#62605a] hover:border-[#b42318] hover:text-[#b42318]"
+            >
+              <Trash2 className="size-3" />
+              Clear chat
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {/* Conversation Sheet */}

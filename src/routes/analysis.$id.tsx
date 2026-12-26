@@ -1,12 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, Copy, Printer } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronUp, Copy, Printer } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ScoreRing } from "@/components/score-ring";
 import { Button } from "@/components/ui/button";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { useGuestWorkspace } from "@/lib/guest-context";
-import { findGuestAnalysis } from "@/lib/guest-store";
+import { findGuestAnalysis, findGuestResume } from "@/lib/guest-store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/analysis/$id")({
@@ -29,10 +30,51 @@ function barColor(value: number) {
   return "bg-[#b45309]";
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function highlightResumeText(text: string, matchedSkills: string[]): ReactNode[] {
+  const unique = [...new Set(matchedSkills.map((s) => s.trim()).filter((s) => s.length >= 2))]
+    .sort((a, b) => b.length - a.length)
+    .slice(0, 40);
+  if (!unique.length) return [text];
+  const pattern = new RegExp(`(\\b(?:${unique.map(escapeRegExp).join("|")})\\b)`, "gi");
+  return text.split(pattern).map((part, idx) =>
+    idx % 2 === 1 ? (
+      <mark key={idx} className="rounded bg-[#e5f3ee] px-1 py-0.5 font-medium text-[#0b5643]">
+        {part}
+      </mark>
+    ) : (
+      part
+    ),
+  );
+}
+
 function AnalysisPage() {
   const { id } = Route.useParams();
   const { workspace, ready } = useGuestWorkspace();
+  const [showResumeText, setShowResumeText] = useState(false);
+
   const analysis = findGuestAnalysis(workspace, id);
+  const linkedResume = analysis ? findGuestResume(workspace, analysis.resumeId) : null;
+
+  // Compare with the immediately previous analysis in local history
+  const previousAnalysis = useMemo(() => {
+    if (!analysis) return null;
+    const index = workspace.analyses.findIndex((item) => item.id === analysis.id);
+    if (index < 0 || index + 1 >= workspace.analyses.length) return null;
+    return workspace.analyses[index + 1] ?? null;
+  }, [analysis, workspace.analyses]);
+
+  const highlightedText = useMemo(() => {
+    if (!showResumeText || !linkedResume || !analysis) return null;
+    return highlightResumeText(
+      linkedResume.text,
+      analysis.result.matchedSkills.map((s) => s.name),
+    );
+  }, [showResumeText, linkedResume, analysis]);
+
   if (!ready) return null;
 
   if (!analysis) {
@@ -50,6 +92,8 @@ function AnalysisPage() {
   }
 
   const result: AnalysisResult = analysis.result;
+  const delta = previousAnalysis ? analysis.scores.ats - previousAnalysis.scores.ats : null;
+
   const bars = [
     { label: "Keywords", value: analysis.scores.keyword },
     { label: "Skills", value: analysis.scores.skills },
@@ -109,10 +153,26 @@ function AnalysisPage() {
           <h1 className="font-display mt-2 text-[2.2rem] leading-none text-[#141413] sm:text-[2.6rem]">
             {analysis.jobTitle || "Resume review report"}
           </h1>
-          <p className="mt-2 font-mono text-[12px] text-[#62605a]">
-            {analysis.company ? `${analysis.company} · ` : ""}
-            {analysis.filename} · {new Date(analysis.createdAt).toLocaleString()}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[12px] text-[#62605a]">
+            <span>
+              {analysis.company ? `${analysis.company} · ` : ""}
+              {analysis.filename} · {new Date(analysis.createdAt).toLocaleString()}
+            </span>
+            {delta !== null ? (
+              <span
+                className={cn(
+                  "rounded px-2 py-0.5 text-[11px] font-semibold",
+                  delta > 0
+                    ? "bg-[#e7f3ef] text-[#0b5643]"
+                    : delta < 0
+                      ? "bg-[#fdecec] text-[#991b1b]"
+                      : "bg-[#eceae3] text-[#5c5a54]",
+                )}
+              >
+                {delta > 0 ? `+${delta}` : delta === 0 ? "0" : delta} vs previous check
+              </span>
+            ) : null}
+          </div>
         </div>
         <div className="no-print flex flex-wrap gap-2">
           <Button
@@ -253,7 +313,9 @@ function AnalysisPage() {
                         "rounded px-1.5 py-0.5 font-mono text-[10px] font-medium uppercase",
                         gap.priority === "High"
                           ? "bg-[#fdecec] text-[#991b1b]"
-                          : "bg-[#fef3e2] text-[#92400e]",
+                          : gap.priority === "Medium"
+                            ? "bg-[#fef3e2] text-[#92400e]"
+                            : "bg-[#eceae3] text-[#5c5a54]",
                       )}
                     >
                       {gap.priority}
@@ -272,6 +334,72 @@ function AnalysisPage() {
           </div>
         </div>
       </section>
+
+      {/* Weak Bullet Rewrites */}
+      {result.weakStatements.length > 0 ? (
+        <section className="paper-card rounded-lg p-6">
+          <h2 className="text-[14px] font-semibold text-[#141413]">
+            Bullet rewrite suggestions ({result.weakStatements.length})
+          </h2>
+          <p className="mt-1 text-[12px] text-[#62605a]">
+            Swap passive phrasing for strong action verbs and verifiable numbers.
+          </p>
+          <div className="mt-4 divide-y divide-[#ece9e1]">
+            {result.weakStatements.map((item, index) => (
+              <div key={index} className="grid gap-3 py-3.5 first:pt-0 last:pb-0 md:grid-cols-2">
+                <div className="rounded-md border border-[#f0dfc2] bg-[#fdf8ef] p-3">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#92400e]">
+                    Before
+                  </p>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-[#4b4943]">
+                    {item.original}
+                  </p>
+                </div>
+                <div className="rounded-md border border-[#cfe5dd] bg-[#f2f9f6] p-3">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#0f6e56]">
+                    Suggested direction
+                  </p>
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-[#141413]">
+                    {item.suggestion}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* Expandable Highlighted Resume Preview */}
+      {linkedResume ? (
+        <section className="no-print paper-card overflow-hidden rounded-lg">
+          <button
+            type="button"
+            onClick={() => setShowResumeText((prev) => !prev)}
+            className="flex w-full items-center justify-between px-6 py-4 text-left transition-colors hover:bg-[#faf9f6]"
+          >
+            <div>
+              <h2 className="text-[14px] font-semibold text-[#141413]">
+                Highlighted extracted resume text
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#62605a]">
+                Inspect the exact text ResumeAI read with matched skills highlighted in green.
+              </p>
+            </div>
+            {showResumeText ? (
+              <ChevronUp className="size-4 text-[#62605a]" />
+            ) : (
+              <ChevronDown className="size-4 text-[#62605a]" />
+            )}
+          </button>
+          {showResumeText ? (
+            <div className="border-t border-[#ece9e1] bg-[#fbfaf7] p-6">
+              <pre className="max-h-[420px] overflow-y-auto whitespace-pre-wrap font-mono text-[12px] leading-[1.7] text-[#373632]">
+                {highlightedText}
+              </pre>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* Recommendations & Keywords */}
       <div className="grid gap-5 md:grid-cols-2">

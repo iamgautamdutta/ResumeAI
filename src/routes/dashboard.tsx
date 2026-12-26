@@ -71,17 +71,21 @@ function DashboardPage() {
       ]
     : [];
 
-  function runSample() {
-    const { resume, analysis } = analyzeGuestResumeClient({
-      filename: SAMPLE_RESUME_FILENAME,
-      resumeText: SAMPLE_RESUME_TEXT,
-      jobTitle: SAMPLE_JOB_TITLE,
-      company: SAMPLE_COMPANY,
-      jobDescription: SAMPLE_JOB_DESCRIPTION,
-    });
-    saveAnalysis(resume, analysis);
-    toast.success("Sample report generated locally.");
-    navigate({ to: "/analysis/$id", params: { id: analysis.id } });
+  async function runSample() {
+    try {
+      const { resume, analysis } = await analyzeGuestResumeClient({
+        filename: SAMPLE_RESUME_FILENAME,
+        resumeText: SAMPLE_RESUME_TEXT,
+        jobTitle: SAMPLE_JOB_TITLE,
+        company: SAMPLE_COMPANY,
+        jobDescription: SAMPLE_JOB_DESCRIPTION,
+      });
+      saveAnalysis(resume, analysis);
+      toast.success("Sample report generated locally.");
+      navigate({ to: "/analysis/$id", params: { id: analysis.id } });
+    } catch {
+      toast.error("Could not generate sample report.");
+    }
   }
 
   return (

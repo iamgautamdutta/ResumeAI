@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import {
   addGuestAnalysis,
   addGuestMessage,
+  clearGuestMessages,
   emptyGuestWorkspace,
   readGuestWorkspace,
   removeGuestWorkspace,
@@ -15,6 +16,7 @@ interface GuestWorkspaceState {
   ready: boolean;
   saveAnalysis: (resume: GuestResumeRecord, analysis: GuestAnalysisRecord) => boolean;
   addMessage: (message: GuestChatMessage) => boolean;
+  clearMessages: () => boolean;
   clearWorkspace: () => boolean;
 }
 
@@ -65,6 +67,11 @@ export function GuestWorkspaceProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
+  const clearMessages = useCallback(
+    () => commit(clearGuestMessages(workspaceRef.current)),
+    [commit],
+  );
+
   const clearWorkspace = useCallback(() => {
     try {
       removeGuestWorkspace();
@@ -78,7 +85,7 @@ export function GuestWorkspaceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <GuestWorkspaceContext.Provider value={{ workspace, ready, saveAnalysis, addMessage, clearWorkspace }}>
+    <GuestWorkspaceContext.Provider value={{ workspace, ready, saveAnalysis, addMessage, clearMessages, clearWorkspace }}>
       {children}
     </GuestWorkspaceContext.Provider>
   );

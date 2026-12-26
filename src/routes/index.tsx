@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { BrandMark } from "@/components/brand";
@@ -88,18 +89,27 @@ const SCORE_ROWS = [
 function LandingPage() {
   const navigate = useNavigate();
   const { saveAnalysis } = useGuestWorkspace();
+  const [loadingDemo, setLoadingDemo] = useState(false);
 
-  function launchDemo() {
-    const { resume, analysis } = analyzeGuestResumeClient({
-      filename: SAMPLE_RESUME_FILENAME,
-      resumeText: SAMPLE_RESUME_TEXT,
-      jobTitle: SAMPLE_JOB_TITLE,
-      company: SAMPLE_COMPANY,
-      jobDescription: SAMPLE_JOB_DESCRIPTION,
-    });
-    saveAnalysis(resume, analysis);
-    toast.success("Sample report generated locally.");
-    navigate({ to: "/analysis/$id", params: { id: analysis.id } });
+  async function launchDemo() {
+    if (loadingDemo) return;
+    setLoadingDemo(true);
+    try {
+      const { resume, analysis } = await analyzeGuestResumeClient({
+        filename: SAMPLE_RESUME_FILENAME,
+        resumeText: SAMPLE_RESUME_TEXT,
+        jobTitle: SAMPLE_JOB_TITLE,
+        company: SAMPLE_COMPANY,
+        jobDescription: SAMPLE_JOB_DESCRIPTION,
+      });
+      saveAnalysis(resume, analysis);
+      toast.success("Sample report generated locally.");
+      navigate({ to: "/analysis/$id", params: { id: analysis.id } });
+    } catch {
+      toast.error("Could not load sample report.");
+    } finally {
+      setLoadingDemo(false);
+    }
   }
 
   return (
@@ -175,9 +185,11 @@ function LandingPage() {
                 type="button"
                 variant="outline"
                 size="lg"
+                disabled={loadingDemo}
                 onClick={launchDemo}
-                className="h-11 rounded-md border-[#d8d4ca] bg-white px-5 text-[14px] font-medium text-[#141413] hover:bg-[#f1efe9]"
+                className="h-11 gap-2 rounded-md border-[#d8d4ca] bg-white px-5 text-[14px] font-medium text-[#141413] hover:bg-[#f1efe9]"
               >
+                {loadingDemo ? <Loader2 className="size-4 animate-spin" /> : null}
                 View sample report
               </Button>
             </div>
@@ -301,6 +313,9 @@ function LandingPage() {
                 </div>
               </div>
             </div>
+            <p className="mt-2.5 text-right font-mono text-[10.5px] text-[#7a7770]">
+              Example preview — live scores are calculated from your own resume.
+            </p>
           </div>
         </section>
 
