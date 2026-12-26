@@ -408,7 +408,7 @@ function LandingPage() {
               <Button
                 asChild
                 size="lg"
-                className="emerald-button h-11 gap-2 rounded-md border-0 px-6 text-[14px] font-medium"
+                className="h-11 gap-2 rounded-md border-0 bg-[#0f6e56] px-6 text-[14px] font-medium text-white hover:bg-[#0c5a46]"
               >
                 <Link to="/resumes/upload">
                   Analyze a resume
