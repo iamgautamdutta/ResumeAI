@@ -28,6 +28,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { workspace, ready } = useGuestWorkspace();
 
+  const isLanding = pathname === "/" || pathname === "";
+
+  if (isLanding) {
+    return (
+      <div className="relative min-h-screen">
+        <div
+          className="ambient-grid pointer-events-none fixed inset-0 -z-10 opacity-60"
+          aria-hidden="true"
+        />
+        {children}
+      </div>
+    );
+  }
+
   const counts = {
     resumes: ready ? workspace.resumes.length : 0,
     analyses: ready ? workspace.analyses.length : 0,
@@ -51,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-screen w-[268px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar p-4 backdrop-blur-xl lg:flex">
         <div className="px-1.5 pt-1">
-          <BrandMark to="/dashboard" showTagline />
+          <BrandMark to="/" showTagline />
         </div>
 
         <Button
@@ -130,7 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Mobile Header */}
         <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-background/80 px-4 py-3 backdrop-blur-xl lg:hidden">
           <div className="flex items-center justify-between gap-2">
-            <BrandMark to="/dashboard" />
+            <BrandMark to="/" />
             <Button
               asChild
               size="sm"
