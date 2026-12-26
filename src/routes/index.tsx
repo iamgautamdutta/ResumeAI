@@ -59,7 +59,7 @@ const PREVIEW_BARS = [
   { label: "Structure", value: 91, color: "from-cyan-400 to-blue-500" },
 ];
 
-const PREVIEW_SKILLS = ["TypeScript", "React", "PostgreSQL", "Docker", "AWS", "CI/CD"];
+const PREVIEW_SKILLS = ["TypeScript", "React", "PostgreSQL", "Docker", "AWS"];
 
 const FEATURES = [
   {
@@ -331,7 +331,7 @@ function LandingPage() {
               </div>
 
               {/* Floating accent pills */}
-              <div className="animate-soft-float glass-card absolute -bottom-4 -left-3 hidden items-center gap-2 rounded-xl border-white/[0.14] px-3.5 py-2 sm:flex">
+              <div className="animate-soft-float glass-card absolute -bottom-9 -left-4 hidden items-center gap-2 rounded-xl border-white/[0.14] px-3.5 py-2 sm:flex">
                 <span className="inline-flex size-7 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300">
                   <ShieldCheck className="size-4" />
                 </span>
@@ -341,7 +341,7 @@ function LandingPage() {
                 </div>
               </div>
 
-              <div className="glass-card absolute -right-3 -top-4 hidden items-center gap-2 rounded-xl border-white/[0.14] px-3.5 py-2 sm:flex">
+              <div className="glass-card absolute -right-4 -top-9 hidden items-center gap-2 rounded-xl border-white/[0.14] px-3.5 py-2 sm:flex">
                 <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary/20 text-indigo-200">
                   <Target className="size-4" />
                 </span>
