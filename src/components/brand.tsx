@@ -6,7 +6,7 @@ export function ResumeAILogo({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "relative inline-flex size-9 shrink-0 items-center justify-center rounded-xl gradient-brand shadow-glow",
+        "relative inline-flex size-9 shrink-0 items-center justify-center rounded-xl gradient-brand shadow-glow ring-1 ring-white/20",
         className,
       )}
       aria-hidden="true"
@@ -43,15 +43,15 @@ export function BrandMark({
   showTagline?: boolean;
 }) {
   return (
-    <Link to={to} className="flex items-center gap-2.5" aria-label="ResumeAI home">
-      <ResumeAILogo />
+    <Link to={to} className="group flex items-center gap-2.5" aria-label="ResumeAI home">
+      <ResumeAILogo className="transition-transform duration-200 group-hover:scale-105" />
       <span className="flex flex-col leading-none">
-        <span className="text-lg font-bold tracking-tight">
+        <span className="text-lg font-extrabold tracking-tight">
           Resume<span className="text-gradient">AI</span>
         </span>
         {showTagline ? (
-          <span className="mt-1 text-[11px] font-medium text-muted-foreground">
-            Analyze. Improve. Get Hired.
+          <span className="mt-1 text-[10px] font-medium tracking-wide text-muted-foreground">
+            Analyze · Improve · Get Hired
           </span>
         ) : null}
       </span>
