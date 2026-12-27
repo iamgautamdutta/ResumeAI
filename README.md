@@ -4,6 +4,8 @@
 
 **Live Demo:** https://iamgautamdutta.github.io/ResumeAI/
 
+![ResumeAI Preview](public/og-cover.png)
+
 ResumeAI is a privacy-first resume analyzer and career assistant that runs directly in the browser. Upload a PDF or DOCX resume, paste an optional target job description, and get an occupation-aware ATS score, skill-gap breakdown, and actionable rewrite guidance — with no sign-up required.
 
 ## Features
@@ -11,15 +13,15 @@ ResumeAI is a privacy-first resume analyzer and career assistant that runs direc
 - **In-Browser Resume Parsing:** Extracts text from PDF (`unpdf` / PDF.js) and DOCX (`jszip`) files locally in the browser without uploading your original file to a server.
 - **Occupation-Aware ATS Scoring:** Deterministic scoring across keywords, skills, experience, projects, education, achievements, and structure using a bundled, versioned ESCO occupation and skills taxonomy.
 - **Skill-Gap Detection:** Matches your resume against the target role description and highlights missing or under-emphasized skills with practical learning ideas.
-- **Career Assistant:** Context-aware guidance grounded in your extracted skills, experience, and latest analysis report (no contact details exposed).
-- **Private Local History:** Dashboard, saved resumes, analysis history, and chat messages persist in `localStorage` with a one-click reset in Settings.
+- **Career Assistant:** Context-aware guidance grounded in your selected resume's extracted skills, experience, and latest analysis report (no contact details exposed), with copyable replies, Markdown chat export, auto-scroll, and a resume selector when multiple resumes are saved.
+- **Private Local History & Backups:** Dashboard, saved resumes, analysis history, and chat messages persist in `localStorage` with JSON backup export/import and a one-click reset in Settings.
 - **Automated GitHub Pages Deployment:** Built with Vite and deployed on every push to `main` via GitHub Actions.
 
 ## Tech Stack
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, TanStack Router, TanStack Query, shadcn/ui (Radix UI), Lucide React, Recharts
 - **Parsing & Taxonomy:** `unpdf`, `jszip`, bundled ESCO occupation & skills taxonomy (`src/data/esco-taxonomy.ts`)
-- **Validation & Testing:** Zod, Node.js test runner
+- **Validation & Testing:** Zod, Vitest (`npm test`)
 - **Hosting:** GitHub Pages (`.github/workflows/deploy-pages.yml`)
 
 ## Local Development

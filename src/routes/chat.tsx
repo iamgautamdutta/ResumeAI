@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowUpRight, Loader2, Send, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, Check, Copy, Download, Loader2, Send, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { toast } from "sonner";
 
@@ -33,12 +33,26 @@ function ChatPage() {
   const { workspace, ready, addMessage, clearMessages } = useGuestWorkspace();
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
+  const [selectedResumeId, setSelectedResumeId] = useState<string>("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const bottomRef = useRef<HTMLDivElement | null>(null);
 
-  const latestResume = workspace.resumes[0] ?? null;
-  const latestAnalysis = latestResume
-    ? workspace.analyses.find((analysis) => analysis.resumeId === latestResume.id) ?? null
+  const activeResume =
+    (selectedResumeId
+      ? workspace.resumes.find((item) => item.id === selectedResumeId)
+      : undefined) ??
+    workspace.resumes[0] ??
+    null;
+
+  const activeAnalysis = activeResume
+    ? workspace.analyses.find((analysis) => analysis.resumeId === activeResume.id) ?? null
     : workspace.analyses[0] ?? null;
-  const resumeContext = makeGuestResumeContext(latestResume, latestAnalysis);
+
+  const resumeContext = makeGuestResumeContext(activeResume, activeAnalysis);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [workspace.messages.length, pending]);
 
   async function ask(raw: string) {
     const message = raw.trim();
@@ -70,6 +84,35 @@ function ChatPage() {
     }
   }
 
+  async function copyMessage(id: string, content: string) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedId(id);
+      toast.success("Reply copied.");
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 1800);
+    } catch {
+      toast.error("Could not copy reply.");
+    }
+  }
+
+  function exportChat() {
+    if (workspace.messages.length === 0) return;
+    const header = activeAnalysis
+      ? `# ResumeAI Chat — ${activeAnalysis.filename} (${activeAnalysis.scores.ats}/100)\n\n`
+      : "# ResumeAI Chat Export\n\n";
+    const body = workspace.messages
+      .map((msg) => `### ${msg.role === "user" ? "You" : "ResumeAI"}\n\n${msg.content}`)
+      .join("\n\n---\n\n");
+    const blob = new Blob([header + body + "\n"], { type: "text/markdown;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "resumeai-chat.md";
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("Chat exported as Markdown.");
+  }
+
   function onClear() {
     if (clearMessages()) toast.success("Chat cleared.");
   }
@@ -88,18 +131,36 @@ function ChatPage() {
             Assistant
           </h1>
           <p className="mt-2 text-[14px] text-[#5c5a54]">
-            Guidance grounded in your latest extracted skills and gaps — without contact details.
+            Guidance grounded in your selected resume&apos;s extracted skills and gaps — without contact details.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {latestAnalysis ? (
+          {workspace.resumes.length > 1 ? (
+            <select
+              aria-label="Select resume context"
+              value={activeResume?.id ?? ""}
+              onChange={(event) => setSelectedResumeId(event.target.value)}
+              className="h-7 max-w-[200px] rounded border border-[#d8d4ca] bg-white px-2 font-mono text-[11px] text-[#373632] focus:border-[#0f6e56] focus:outline-none"
+            >
+              {workspace.resumes.map((resume) => {
+                const match = workspace.analyses.find((a) => a.resumeId === resume.id);
+                return (
+                  <option key={resume.id} value={resume.id}>
+                    {resume.filename}
+                    {match ? ` (${match.scores.ats}/100)` : ""}
+                  </option>
+                );
+              })}
+            </select>
+          ) : null}
+          {activeAnalysis ? (
             <Link
               to="/analysis/$id"
-              params={{ id: latestAnalysis.id }}
-              className="inline-flex items-center gap-1.5 rounded border border-[#d8d4ca] bg-white px-2.5 py-1 font-mono text-[11px] text-[#373632] transition-colors hover:border-[#0f6e56] hover:text-[#141413]"
+              params={{ id: activeAnalysis.id }}
+              className="inline-flex h-7 items-center gap-1.5 rounded border border-[#d8d4ca] bg-white px-2.5 font-mono text-[11px] text-[#373632] transition-colors hover:border-[#0f6e56] hover:text-[#141413]"
             >
-              <span className="max-w-[180px] truncate">{latestAnalysis.filename}</span>
-              <span className="font-semibold text-[#0f6e56]">{latestAnalysis.scores.ats}/100</span>
+              <span className="max-w-[160px] truncate">{activeAnalysis.filename}</span>
+              <span className="font-semibold text-[#0f6e56]">{activeAnalysis.scores.ats}/100</span>
               <ArrowUpRight className="size-3" />
             </Link>
           ) : (
@@ -108,16 +169,28 @@ function ChatPage() {
             </span>
           )}
           {workspace.messages.length > 0 ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClear}
-              className="h-7 gap-1 rounded border-[#d8d4ca] bg-white px-2.5 text-[11px] text-[#5c5a54] hover:border-[#b42318] hover:bg-[#fdf2f1] hover:text-[#b42318]"
-            >
-              <Trash2 className="size-3" />
-              Clear chat
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={exportChat}
+                className="h-7 gap-1 rounded border-[#d8d4ca] bg-white px-2.5 text-[11px] text-[#5c5a54] hover:border-[#0f6e56] hover:text-[#141413]"
+              >
+                <Download className="size-3" />
+                Export .md
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onClear}
+                className="h-7 gap-1 rounded border-[#d8d4ca] bg-white px-2.5 text-[11px] text-[#5c5a54] hover:border-[#b42318] hover:bg-[#fdf2f1] hover:text-[#b42318]"
+              >
+                <Trash2 className="size-3" />
+                Clear chat
+              </Button>
+            </>
           ) : null}
         </div>
       </div>
@@ -152,9 +225,29 @@ function ChatPage() {
                 key={message.id}
                 className={`flex flex-col ${message.role === "user" ? "items-end" : "items-start"}`}
               >
-                <span className="mb-1 font-mono text-[10px] uppercase tracking-wider text-[#8c897f]">
-                  {message.role === "user" ? "You" : "ResumeAI"}
-                </span>
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#8c897f]">
+                    {message.role === "user" ? "You" : "ResumeAI"}
+                  </span>
+                  {message.role === "assistant" ? (
+                    <button
+                      type="button"
+                      onClick={() => void copyMessage(message.id, message.content)}
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-[#62605a] transition-colors hover:bg-[#f0ede6] hover:text-[#141413]"
+                      aria-label="Copy assistant reply"
+                    >
+                      {copiedId === message.id ? (
+                        <>
+                          <Check className="size-3 text-[#0f6e56]" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3" /> Copy
+                        </>
+                      )}
+                    </button>
+                  ) : null}
+                </div>
                 <div
                   className={
                     message.role === "user"
@@ -172,6 +265,7 @@ function ChatPage() {
               <Loader2 className="size-3.5 animate-spin text-[#0f6e56]" /> Thinking…
             </div>
           ) : null}
+          <div ref={bottomRef} />
         </div>
 
         {/* Prompt chips + composer */}

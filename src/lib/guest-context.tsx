@@ -17,6 +17,7 @@ interface GuestWorkspaceState {
   saveAnalysis: (resume: GuestResumeRecord, analysis: GuestAnalysisRecord) => boolean;
   addMessage: (message: GuestChatMessage) => boolean;
   clearMessages: () => boolean;
+  replaceWorkspace: (next: GuestWorkspace) => boolean;
   clearWorkspace: () => boolean;
 }
 
@@ -72,6 +73,11 @@ export function GuestWorkspaceProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
+  const replaceWorkspace = useCallback(
+    (next: GuestWorkspace) => commit(next),
+    [commit],
+  );
+
   const clearWorkspace = useCallback(() => {
     try {
       removeGuestWorkspace();
@@ -85,7 +91,17 @@ export function GuestWorkspaceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <GuestWorkspaceContext.Provider value={{ workspace, ready, saveAnalysis, addMessage, clearMessages, clearWorkspace }}>
+    <GuestWorkspaceContext.Provider
+      value={{
+        workspace,
+        ready,
+        saveAnalysis,
+        addMessage,
+        clearMessages,
+        replaceWorkspace,
+        clearWorkspace,
+      }}
+    >
       {children}
     </GuestWorkspaceContext.Provider>
   );

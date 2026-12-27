@@ -17,16 +17,31 @@ export function readGuestWorkspace(): GuestWorkspace {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return emptyGuestWorkspace();
-    const value: unknown = JSON.parse(raw);
-    if (!isRecord(value) || value["version"] !== 1) return emptyGuestWorkspace();
-    return {
-      version: 1,
-      resumes: Array.isArray(value["resumes"]) ? value["resumes"].filter(isGuestResume) : [],
-      analyses: Array.isArray(value["analyses"]) ? value["analyses"].filter(isGuestAnalysis) : [],
-      messages: Array.isArray(value["messages"]) ? value["messages"].filter(isGuestMessage) : [],
-    };
+    return parseGuestWorkspaceJson(raw) ?? emptyGuestWorkspace();
   } catch {
     return emptyGuestWorkspace();
+  }
+}
+
+export function parseGuestWorkspaceJson(raw: string): GuestWorkspace | null {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (!isRecord(value) || value["version"] !== 1) return null;
+    if (
+      !Array.isArray(value["resumes"]) ||
+      !Array.isArray(value["analyses"]) ||
+      !Array.isArray(value["messages"])
+    ) {
+      return null;
+    }
+    return {
+      version: 1,
+      resumes: value["resumes"].filter(isGuestResume),
+      analyses: value["analyses"].filter(isGuestAnalysis),
+      messages: value["messages"].filter(isGuestMessage),
+    };
+  } catch {
+    return null;
   }
 }
 
