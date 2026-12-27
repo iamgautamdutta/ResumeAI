@@ -233,7 +233,7 @@ function ChatPage() {
                     <button
                       type="button"
                       onClick={() => void copyMessage(message.id, message.content)}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-[#62605a] transition-colors hover:bg-[#f0ede6] hover:text-[#141413]"
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-[#62605a] transition-colors hover:bg-[#eceae3] hover:text-[#141413]"
                       aria-label="Copy assistant reply"
                     >
                       {copiedId === message.id ? (
