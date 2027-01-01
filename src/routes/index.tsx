@@ -477,7 +477,9 @@ function LandingPage() {
               GitHub <ArrowUpRight className="size-3.5" />
             </a>
           </div>
-          <p className="text-[12px] text-[#62605a]">Built by Gautam Dutta</p>
+          <p className="font-mono text-[11px] text-[#62605a]">
+            Local-first · Built by Gautam Dutta · 2027
+          </p>
         </div>
       </footer>
     </div>
