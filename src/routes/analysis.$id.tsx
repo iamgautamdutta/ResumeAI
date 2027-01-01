@@ -1,12 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, ChevronDown, ChevronUp, Copy, Printer } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { ArrowLeft, Check, ChevronDown, ChevronUp, Copy, Mail, Printer } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { ScoreRing } from "@/components/score-ring";
 import { Button } from "@/components/ui/button";
 import type { AnalysisResult } from "@/lib/analysis-types";
 import { useGuestWorkspace } from "@/lib/guest-context";
+import { buildOutreachDraft, computeResumeHealthStats } from "@/lib/resume-insights";
 import { findGuestAnalysis, findGuestResume } from "@/lib/guest-store";
 import { cn } from "@/lib/utils";
 
@@ -55,9 +56,60 @@ function AnalysisPage() {
   const { id } = Route.useParams();
   const { workspace, ready } = useGuestWorkspace();
   const [showResumeText, setShowResumeText] = useState(false);
+  const [showDraft, setShowDraft] = useState(false);
+  const [checkedKeys, setCheckedKeys] = useState<string[]>([]);
 
   const analysis = findGuestAnalysis(workspace, id);
   const linkedResume = analysis ? findGuestResume(workspace, analysis.resumeId) : null;
+
+  useEffect(() => {
+    if (!analysis) return;
+    try {
+      const raw = window.localStorage.getItem(`resumeai.checklist.v1.${analysis.id}`);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      setCheckedKeys(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : []);
+    } catch {
+      setCheckedKeys([]);
+    }
+  }, [analysis?.id]);
+
+  const healthStats = useMemo(() => {
+    if (!linkedResume) return null;
+    return computeResumeHealthStats(linkedResume.text, linkedResume.parsed);
+  }, [linkedResume]);
+
+  const outreachDraft = useMemo(() => {
+    if (!analysis) return "";
+    return buildOutreachDraft(analysis, linkedResume);
+  }, [analysis, linkedResume]);
+
+  const checklistItems = useMemo(() => {
+    if (!analysis) return [];
+    const recs = analysis.result.recommendations.slice(0, 5).map((text, idx) => ({
+      key: `rec-${idx}`,
+      label: text,
+      kind: "Edit" as const,
+    }));
+    const gaps = analysis.result.skillGap.slice(0, 4).map((gap) => ({
+      key: `gap-${gap.skill}`,
+      label: `Highlight verified experience with ${gap.skill}`,
+      kind: "Skill" as const,
+    }));
+    return [...recs, ...gaps];
+  }, [analysis]);
+
+  function toggleChecklist(key: string) {
+    if (!analysis) return;
+    setCheckedKeys((prev) => {
+      const next = prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key];
+      try {
+        window.localStorage.setItem(`resumeai.checklist.v1.${analysis.id}`, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }
 
   // Compare with the immediately previous analysis in local history
   const previousAnalysis = useMemo(() => {
@@ -400,6 +452,132 @@ function AnalysisPage() {
           ) : null}
         </section>
       ) : null}
+
+      {/* Resume Health Metrics + Action Checklist */}
+      {healthStats ? (
+        <section className="paper-card grid grid-cols-2 divide-y divide-[#ece9e1] overflow-hidden rounded-lg sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          {[
+            { label: "Reading time", value: `~${healthStats.readingMinutes} min`, note: `${healthStats.words} words` },
+            { label: "Bullets parsed", value: String(healthStats.bulletCount), note: "Experience entries" },
+            { label: "Action-verb lead", value: `${healthStats.actionVerbPct}%`, note: "Strong opening verbs" },
+            { label: "Quantified bullets", value: `${healthStats.quantifiedPct}%`, note: "Contains numbers/%" },
+          ].map((stat) => (
+            <div key={stat.label} className="p-4 sm:p-5">
+              <p className="text-[11.5px] font-medium text-[#62605a]">{stat.label}</p>
+              <p className="mt-1 font-mono text-[22px] font-semibold tabular-nums text-[#141413]">
+                {stat.value}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#7a7770]">{stat.note}</p>
+            </div>
+          ))}
+        </section>
+      ) : null}
+
+      {checklistItems.length > 0 ? (
+        <section className="no-print paper-card rounded-lg p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-[14px] font-semibold text-[#141413]">Fix checklist</h2>
+              <p className="mt-0.5 text-[12px] text-[#62605a]">
+                Check off improvements as you edit — saved automatically in this browser.
+              </p>
+            </div>
+            <span className="rounded bg-[#eef7f4] px-2.5 py-1 font-mono text-[11.5px] font-semibold text-[#0b5643] tabular-nums">
+              {checklistItems.filter((i) => checkedKeys.includes(i.key)).length}/{checklistItems.length} done
+            </span>
+          </div>
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#eceae3]">
+            <div
+              className="h-full bg-[#0f6e56] transition-all duration-300"
+              style={{
+                width: `${Math.round(
+                  (checklistItems.filter((i) => checkedKeys.includes(i.key)).length /
+                    checklistItems.length) *
+                    100,
+                )}%`,
+              }}
+            />
+          </div>
+          <ul className="mt-4 divide-y divide-[#ece9e1]">
+            {checklistItems.map((item) => {
+              const done = checkedKeys.includes(item.key);
+              return (
+                <li key={item.key} className="py-2.5">
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={done}
+                      onChange={() => toggleChecklist(item.key)}
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#0f6e56]"
+                    />
+                    <span
+                      className={cn(
+                        "flex-1 text-[13px] leading-relaxed",
+                        done ? "text-[#7a7770] line-through" : "text-[#373632]",
+                      )}
+                    >
+                      {item.label}
+                    </span>
+                    <span className="shrink-0 rounded border border-[#e0ddd4] bg-[#faf9f6] px-1.5 py-0.5 font-mono text-[10px] text-[#62605a]">
+                      {item.kind}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* Outreach / Cover Note Draft */}
+      <section className="no-print paper-card overflow-hidden rounded-lg">
+        <button
+          type="button"
+          onClick={() => setShowDraft((prev) => !prev)}
+          className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left transition-colors hover:bg-[#faf9f6]"
+        >
+          <div className="flex items-center gap-2.5">
+            <Mail className="size-4 text-[#0f6e56]" />
+            <div>
+              <h2 className="text-[14px] font-semibold text-[#141413]">
+                Outreach &amp; cover note draft
+              </h2>
+              <p className="mt-0.5 text-[12px] text-[#62605a]">
+                Grounded strictly in your extracted skills and experience — ready to personalize.
+              </p>
+            </div>
+          </div>
+          {showDraft ? (
+            <ChevronUp className="size-4 text-[#62605a]" />
+          ) : (
+            <ChevronDown className="size-4 text-[#62605a]" />
+          )}
+        </button>
+        {showDraft ? (
+          <div className="border-t border-[#ece9e1] bg-[#fbfaf7] p-6">
+            <pre className="whitespace-pre-wrap font-sans text-[13.5px] leading-relaxed text-[#2d2c28]">
+              {outreachDraft}
+            </pre>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(outreachDraft);
+                  toast.success("Draft copied to clipboard.");
+                } catch {
+                  toast.error("Could not copy draft.");
+                }
+              }}
+              className="mt-4 gap-1.5 rounded-md border-[#d8d4ca] bg-white text-xs text-[#141413]"
+            >
+              <Check className="size-3.5 text-[#0f6e56]" />
+              Copy draft
+            </Button>
+          </div>
+        ) : null}
+      </section>
 
       {/* Recommendations & Keywords */}
       <div className="grid gap-5 md:grid-cols-2">

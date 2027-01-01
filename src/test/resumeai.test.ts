@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { fallbackCareerReply, makeGuestResumeContext } from "../lib/guest-chat";
-import { emptyGuestWorkspace, parseGuestWorkspaceJson } from "../lib/guest-store";
+import { deleteGuestAnalysis, emptyGuestWorkspace, parseGuestWorkspaceJson } from "../lib/guest-store";
+import { buildOutreachDraft, compareAnalyses, computeResumeHealthStats } from "../lib/resume-insights";
 import { cleanText, extractDocumentText } from "../lib/resume-parser";
 import type { GuestAnalysisRecord, GuestResumeRecord } from "../lib/guest-types";
 
@@ -136,5 +137,38 @@ describe("guest chat context & replies", () => {
     const context = makeGuestResumeContext(sampleResume, sampleAnalysis);
     const reply = fallbackCareerReply("Which skill gaps should I prioritize?", context);
     expect(reply).toContain("PostgreSQL");
+  });
+
+  it("computes resume health stats, compares analyses, deletes single reports, and drafts outreach", () => {
+    const stats = computeResumeHealthStats(sampleResume.text, sampleResume.parsed);
+    expect(stats.bulletCount).toBe(1);
+    expect(stats.actionVerbPct).toBe(100);
+    expect(stats.quantifiedPct).toBe(100);
+
+    const newer: GuestAnalysisRecord = {
+      ...sampleAnalysis,
+      id: "a2",
+      createdAt: "2026-12-28T00:00:00.000Z",
+      scores: { ...sampleAnalysis.scores, ats: 86, skills: 84 },
+      result: {
+        ...sampleAnalysis.result,
+        matchedSkills: [
+          { name: "TypeScript", category: "Programming" },
+          { name: "PostgreSQL", category: "Database" },
+        ],
+      },
+    };
+    const diff = compareAnalyses(sampleAnalysis, newer);
+    expect(diff.atsDelta).toBe(8);
+    expect(diff.gainedSkills).toContain("PostgreSQL");
+
+    const draft = buildOutreachDraft(sampleAnalysis, sampleResume);
+    expect(draft).toContain("Senior Engineer");
+    expect(draft).toContain("TypeScript");
+
+    const ws = { ...emptyGuestWorkspace(), resumes: [sampleResume], analyses: [sampleAnalysis, newer] };
+    const afterDelete = deleteGuestAnalysis(ws, "a1");
+    expect(afterDelete.analyses).toHaveLength(1);
+    expect(afterDelete.resumes).toHaveLength(1);
   });
 });

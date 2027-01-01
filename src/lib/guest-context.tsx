@@ -4,6 +4,7 @@ import {
   addGuestAnalysis,
   addGuestMessage,
   clearGuestMessages,
+  deleteGuestAnalysis,
   emptyGuestWorkspace,
   readGuestWorkspace,
   removeGuestWorkspace,
@@ -15,6 +16,7 @@ interface GuestWorkspaceState {
   workspace: GuestWorkspace;
   ready: boolean;
   saveAnalysis: (resume: GuestResumeRecord, analysis: GuestAnalysisRecord) => boolean;
+  deleteAnalysis: (id: string) => boolean;
   addMessage: (message: GuestChatMessage) => boolean;
   clearMessages: () => boolean;
   replaceWorkspace: (next: GuestWorkspace) => boolean;
@@ -63,6 +65,11 @@ export function GuestWorkspaceProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
+  const deleteAnalysis = useCallback(
+    (id: string) => commit(deleteGuestAnalysis(workspaceRef.current, id)),
+    [commit],
+  );
+
   const addMessage = useCallback(
     (message: GuestChatMessage) => commit(addGuestMessage(workspaceRef.current, message)),
     [commit],
@@ -96,6 +103,7 @@ export function GuestWorkspaceProvider({ children }: { children: ReactNode }) {
         workspace,
         ready,
         saveAnalysis,
+        deleteAnalysis,
         addMessage,
         clearMessages,
         replaceWorkspace,

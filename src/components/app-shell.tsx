@@ -6,11 +6,14 @@ import {
   MessageSquare,
   Plus,
   ScanSearch,
+  Search,
   Settings,
   ShieldCheck,
 } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { BrandMark } from "@/components/brand";
+import { CommandPalette } from "@/components/command-palette";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { useGuestWorkspace } from "@/lib/guest-context";
@@ -28,11 +31,28 @@ const NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { workspace, ready } = useGuestWorkspace();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const isLanding = pathname === "/" || pathname === "";
 
   if (isLanding) {
-    return <div className="min-h-screen bg-[#f8f7f3] text-[#141413]">{children}</div>;
+    return (
+      <div className="min-h-screen bg-[#f8f7f3] text-[#141413]">
+        {children}
+        <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+      </div>
+    );
   }
 
   const counts = {
@@ -65,6 +85,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             New check
           </Link>
         </Button>
+
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          className="mt-2.5 flex h-8 w-full items-center justify-between rounded-md border border-[#e0ddd4] bg-white px-2.5 text-[12px] text-[#62605a] transition-colors hover:border-[#0f6e56] hover:text-[#141413]"
+        >
+          <span className="flex items-center gap-2">
+            <Search className="size-3.5" />
+            Quick jump…
+          </span>
+          <kbd className="rounded border border-[#e4e1d9] px-1 font-mono text-[10px]">⌘K</kbd>
+        </button>
 
         <nav className="mt-6 flex flex-1 flex-col gap-0.5" aria-label="Workspace">
           {NAV.map((item) => {
@@ -148,6 +180,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }

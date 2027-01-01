@@ -82,6 +82,13 @@ export function clearGuestMessages(workspace: GuestWorkspace): GuestWorkspace {
   return { ...workspace, messages: [] };
 }
 
+export function deleteGuestAnalysis(workspace: GuestWorkspace, id: string): GuestWorkspace {
+  const analyses = workspace.analyses.filter((item) => item.id !== id);
+  const referencedResumeIds = new Set(analyses.map((item) => item.resumeId));
+  const resumes = workspace.resumes.filter((item) => referencedResumeIds.has(item.id));
+  return { ...workspace, analyses, resumes };
+}
+
 export function findGuestAnalysis(
   workspace: GuestWorkspace,
   id: string,
